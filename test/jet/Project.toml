@@ -16,5 +16,5 @@ EpiSewer = {path = "../.."}
 # (see .github/dependabot.yml), so the bump arrives as a reviewable PR rather
 # than as drift between this pin and the one in ../Project.toml.
 [compat]
-EpiAwarePackageTools = "0.3, 0.4"
-JET = "0.11, 0.12"
+EpiAwarePackageTools = "0.3, 0.4, 0.5"
+JET = "0.11, 0.12, 0.13"
