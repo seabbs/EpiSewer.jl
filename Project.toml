@@ -9,25 +9,46 @@ projects = ["test"]
 
 [deps]
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
-ComposableTuringIDModels = "cbebd14a-101c-4997-a79f-d008ad7c07b2"
+ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
+ComposableTimeSeries = "c9820dea-cbf3-45c8-b407-826debc66822"
 DataFrames = "a93c6f00-e57d-5684-b7b6-d8193f3e46c0"
 Dates = "ade2ca70-3891-5945-98fb-dc099432e06a"
 Distributions = "31c24e10-a181-5473-b8eb-7969acd0382f"
+DistributionsInference = "205dfa0f-445e-4692-a651-ee32c3bca9ae"
 DocStringExtensions = "ffbed154-4ef7-542d-bbb7-c09d3a79fcae"
-DynamicPPL = "366bfd00-2699-11ea-058f-f148b4cae6d8"
+FillArrays = "1a297f60-69ca-5386-bcde-b61e274b549b"
+KernelFunctions = "ec8451be-7e33-11e9-00cf-bbf324bd1392"
+LogExpFunctions = "2ab3a3ac-af41-5b50-aa03-7779005ae688"
+PolymeraseChainReaction = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
+ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
+Wastewater = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
+
+[extras]
 EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
-ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
-Turing = "fce5fe82-541a-59a6-adf8-730c64b5f9a0"
+
+[sources]
+ComposableRecurrences = {rev = "d158705b7b117b7d3247bbfafa20c2e432191fd2", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
+ComposableTimeSeries = {rev = "22ca4bae8c70a45b031409723dd004e3912cb9fd", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
+DistributionsInference = {rev = "acab3dac7ec6b51ea7795750fab3395e76265077", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
+PolymeraseChainReaction = {rev = "0a9faa314d474441f6af3c9a59fdfefac621d3ab", url = "https://github.com/EpiAware/PolymeraseChainReaction.jl"}
+ReproductionNumber = {rev = "0cb4f583a33294bff567b1ce0f2d3d3e313001a3", url = "https://github.com/EpiAware/ReproductionNumber.jl"}
+Wastewater = {rev = "6463b861fdd40ff9c9b57fd3026f93839bb03b74", url = "https://github.com/EpiAware/Wastewater.jl"}
 
 [compat]
 CSV = "0.10.16"
-ComposableTuringIDModels = "0.1.2"
+ComposableRecurrences = "0.3"
+ComposableTimeSeries = "0.1"
 DataFrames = "1.8.2"
-Dates = "1.11.0"
+Dates = "1"
 Distributions = "0.25.130"
+DistributionsInference = "0.2"
 DocStringExtensions = "0.9.5"
-DynamicPPL = "0.42.4"
-EpiAwareADTools = "0.2.1"
-ReparameterisedDistributions = "0.3"
-Turing = "0.46.0, 0.47, 0.48"
-julia = "1.11, 1.12"
+FillArrays = "1"
+EpiAwareADTools = "0.2.5"
+KernelFunctions = "0.10, 0.11"
+LogExpFunctions = "0.3, 1"
+PolymeraseChainReaction = "0.1"
+ReproductionNumber = "0.1"
+Wastewater = "0.1"
+julia = "1.12"

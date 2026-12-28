@@ -1,31 +1,36 @@
 # Zurich SARS-CoV-2 example data loader.
 #
-# Ships the wastewater example data from the EpiSewer R package
-# (see `.resources/EpiSewer/` for the original source, and
-# `data/raw/extract_zurich.R` for how the CSVs were produced) so the README
-# modelling example can be reproduced from Julia.
+# The CSV files are written by `data/raw/extract_zurich.R`.
 
 const _EXAMPLE_DATA_DIR = joinpath(@__DIR__, "..", "data", "example_zurich")
 
-"""
-    example_data() -> NamedTuple
+@doc raw"""
+    example_data()
 
-Load the Zurich SARS-CoV-2 wastewater example data (2022-01-01..2022-04-30)
-as a NamedTuple of DataFrames (`measurements`, `flows`, `cases`). Dates are
-`Date`s; `concentration`/`cases` may be `missing` for unobserved days. The
-model naturally accounts for missing or non-daily observations.
+Daily SARS-CoV-2 concentrations, flows and cases at the Zurich treatment
+plant, from 1 January to 30 April 2022.
 
-# Example
-```@example example_data
-d = EpiSewer.example_data()
-size(d.measurements)
+These are the example data of the EpiSewer R package, which EAWAG gave to the
+public domain.
+The result has the tables `measurements`, `flows` and `cases`, with `missing`
+on days with no value.
+
+# Examples
+
+```jldoctest
+julia> using EpiSewer
+
+julia> size(EpiSewer.example_data().measurements)
+(120, 2)
 ```
 """
 function example_data()
     measurements = CSV.read(
         joinpath(_EXAMPLE_DATA_DIR, "measurements.csv"), DataFrame;
         missingstring = "NA",
-        types = Dict("date" => Date, "concentration" => Union{Missing, Float64}),
+        types = Dict(
+            "date" => Date, "concentration" => Union{Missing, Float64}
+        ),
     )
     flows = CSV.read(
         joinpath(_EXAMPLE_DATA_DIR, "flows.csv"), DataFrame;

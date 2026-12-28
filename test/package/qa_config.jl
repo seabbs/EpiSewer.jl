@@ -23,10 +23,9 @@ const QA_CONFIG = (
     aqua = (;),
 
     # ExplicitImports `ignore`: symbols the main module legitimately imports
-    # non-publicly. `read` (CSV) and `PriorLike` (ComposableTuringIDModels)
-    # are not exported upstream but are part of those packages' public API in
-    # practice.
-    ei_ignore = (:read, :PriorLike),
+    # non-publicly. `read` (CSV) is not exported upstream but is part of its
+    # public API in practice.
+    ei_ignore = (:read,),
 
     # Docstring `crossref_ignore`: upstream names docstrings link to via
     # `[`name`](@ref)`, e.g. (:pdf, :cdf, :logpdf).
@@ -42,6 +41,10 @@ const QA_CONFIG = (
     #   (; required = vcat(STANDARD_README_SECTIONS, [("Benchmarks",)]))
     # Empty `(;)` uses the standard structure in standard order.
     readme = (; path = joinpath(@__DIR__, "..", "..")),
+
+    # The record of how the first version was written quotes its prompts, so its
+    # wording is left as it was.
+    docs = (; ignore = ["docs/src/components/llm-process.md"]),
 
     # Package extensions to ambiguity-check. Each entry:
     #   (; name = :MyPkgSomeTriggerExt,

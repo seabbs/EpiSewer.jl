@@ -1,8 +1,14 @@
 [deps]
+ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
+ConvolvedDistributions = "f5b942c9-bc5b-4664-8486-7f531bb06742"
+ComposedDistributions = "2f642b71-32a9-4f47-97c4-6deb7517f7a7"
+ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
 ADFixtures = "87deffd3-0d35-4a6b-a94a-2bf7fee064e7"
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 DifferentiationInterfaceTest = "a82114a7-5aa3-49a8-9643-716bb13727a3"
+EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
+DistributionsInference = "205dfa0f-445e-4692-a651-ee32c3bca9ae"
 Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
 EpiSewer = "2df4a3a2-2113-4925-824e-30cf3f139497"
@@ -15,15 +21,27 @@ TestItemRunner = "f8b46487-2199-4994-9208-9a1283c18c0a"
 TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
 [sources]
+ReparameterisedDistributions = {rev = "eb77e7e86d8180b161eb58ca2b9ccb51ea430aaf", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+ConvolvedDistributions = {rev = "aa9848f1762fe43d561114a2dcb8287c88cc162e", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
+ComposedDistributions = {rev = "e6a6689df1975288d403bbc7659fbad5bc8bd4de", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
+ComposableRecurrences = {rev = "d158705b7b117b7d3247bbfafa20c2e432191fd2", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
 ADFixtures = {path = "../ADFixtures"}
+DistributionsInference = {rev = "acab3dac7ec6b51ea7795750fab3395e76265077", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiAwarePackageTools = {rev = "c305d473a3c412222a0a4c5373c186d112782cd4", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
 EpiSewer = {path = "../.."}
 
 [compat]
+ReparameterisedDistributions = "0.4"
+ConvolvedDistributions = "0.5"
+ComposedDistributions = "0.2"
+ComposableRecurrences = "0.3"
 ADTypes = "1.23.0"
 DifferentiationInterface = "0.7.20"
 DifferentiationInterfaceTest = "0.11.0"
+DistributionsInference = "0.2"
 Enzyme = "0.13.199"
+EpiAwareADTools = "0.2.5"
 EpiAwarePackageTools = "0.6"
 FiniteDifferences = "0.12"
 ForwardDiff = "1.4.5"

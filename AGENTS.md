@@ -8,7 +8,7 @@ Standards and how-to live in the docs, not here.
 - [Package standards](https://epiawarepackagetools.epiaware.org/stable/reference/standards)
 - [Test infrastructure](https://epiawarepackagetools.epiaware.org/stable/explanation/test-infrastructure)
 - [Infrastructure and template sync](https://epiawarepackagetools.epiaware.org/stable/explanation/infrastructure)
-- [EpiSewer documentation](https://seabbs.github.io/EpiSewer.jl)
+- [EpiSewer documentation](https://samabbott.co.uk/EpiSewer.jl)
 - [EpiAware](https://epiaware.org)
 - [ColPrac](https://github.com/SciML/ColPrac)
 <!-- epiaware-standards:end -->
