@@ -31,6 +31,9 @@ _start(prior::Distribution) = map(_start, _elements(prior))
 # A product of normals is one of these.
 _start(prior::AbstractMvNormal) = collect(mean(prior))
 _start(prior::Dirichlet) = collect(mean(prior))
+# A column for each Dirichlet distribution.
+_start(prior::Distribution{<:Distributions.ArrayLikeVariate{2}}) =
+    collect(mean(prior))
 _start(given::Given) = given.value
 _start(fixed) = fixed
 _start(priors::NamedTuple) = map(_start, priors)

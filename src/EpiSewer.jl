@@ -23,7 +23,7 @@ module EpiSewer
 using CSV: CSV
 using ComposableRecurrences: Convolution, Recurrence, delay_lags, delay_masses
 using ComposableTimeSeries: Changepoints, ETS, HSGP, RandomWalk, Spline,
-    WhiteNoise, chain, simulate
+    WhiteNoise, chain, changepoint_timing, simulate
 using DataFrames: DataFrame
 using Dates: Date, Day, dayofweek
 using Distributions: Distributions, AbstractMvNormal, Beta, Dirichlet,
@@ -32,8 +32,8 @@ using Distributions: Distributions, AbstractMvNormal, Beta, Dirichlet,
     product_distribution, quantile, std, truncated
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS, TYPEDEF,
     TYPEDFIELDS, TYPEDSIGNATURES
-import DistributionsInference: estimated_rows, extra_logprior, parameter_rows,
-    reconstruct_rows
+import DistributionsInference: default_loglik, estimated_rows, extra_logprior,
+    parameter_rows, reconstruct_rows
 using FillArrays: Fill
 using KernelFunctions: Matern32Kernel
 using LogExpFunctions: log1pexp, logistic, logit
@@ -41,16 +41,14 @@ using PolymeraseChainReaction: PolymeraseChainReaction, detection, digital_pcr,
     digital_pcr_cv, measured_concentration
 using ReproductionNumber: GrowthRate, InfectionNoise, RenewalSeries,
     growth_rate
-using Roots: find_zero
-using StaticArrays: SVector
 using Wastewater: calibrated_load, outlier_load, total_load
 
 # Standard docstring templates (kit convention).
 include("docstrings.jl")
 
 export sewer_data, sewer_assumptions, sewer_model
-public Part, Choice, Given, SewerModel, example_data, expected_series, loglik
-public seeding_prior, changepoint_timing
+public Part, Choice, Given, SewerModel, example_data, expected_series
+public seeding_prior
 public R_estimate_gp, R_estimate_ets, R_estimate_rw, R_estimate_splines
 public R_estimate_smooth_derivative, R_estimate_piecewise
 public R_estimate_changepoint_splines

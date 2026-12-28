@@ -24,14 +24,15 @@ PolymeraseChainReaction = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
 ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
+StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 Wastewater = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
 
 [sources]
 ComposableRecurrences = {rev = "d158705b7b117b7d3247bbfafa20c2e432191fd2", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
-ComposableTimeSeries = {rev = "d4bef138f9eb14515140460a950bd21431965e02", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
+ComposableTimeSeries = {rev = "490022ac60df8ff0f95d94fdcd9576b21a9bac74", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
 ComposedDistributions = {rev = "e6a6689df1975288d403bbc7659fbad5bc8bd4de", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
 ConvolvedDistributions = {rev = "aa9848f1762fe43d561114a2dcb8287c88cc162e", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
-DistributionsInference = {rev = "acab3dac7ec6b51ea7795750fab3395e76265077", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+DistributionsInference = {rev = "2bb0d5111a80fc185f170ba4b77166b2172af80e", url = "https://github.com/EpiAware/DistributionsInference.jl"}
 EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 EpiSewer = {path = "../.."}
 PolymeraseChainReaction = {rev = "0a9faa314d474441f6af3c9a59fdfefac621d3ab", url = "https://github.com/EpiAware/PolymeraseChainReaction.jl"}
@@ -59,4 +60,5 @@ PolymeraseChainReaction = "0.1"
 ReparameterisedDistributions = "0.4"
 ReproductionNumber = "0.1"
 ReverseDiff = "1"
+StaticArrays = "1"
 Wastewater = "0.1"

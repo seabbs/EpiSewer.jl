@@ -50,10 +50,13 @@ function Density(problem, model)
     n = sum(row -> length(row.value), rows)
     sums, ones, at = zeros(n, n), fill(1.0, n), 1
     for row in rows
-        if startswith(string(row.name), "R.delay")
-            window = at:(at + length(row.value) - 1)
-            sums[window, window] .= 1
-            ones[window] .= 0
+        if row.name === Symbol("R.delay")
+            days = size(row.value, 1)
+            for window in Iterators.partition(eachindex(row.value), days)
+                these = window .+ (at - 1)
+                sums[these, these] .= 1
+                ones[these] .= 0
+            end
         end
         at += length(row.value)
     end

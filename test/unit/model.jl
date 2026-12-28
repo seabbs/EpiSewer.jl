@@ -63,7 +63,7 @@ end
     days = findall(t -> t % 3 != 0, 1:30)
     @test data.days == days
     laws = measured_concentration.(concentration[days], 0.3)
-    @test EpiSewer.loglik(model)(model.values, data.samples) ≈
+    @test EpiSewer.default_loglik(model)(model.values, data.samples) ≈
         sum(logpdf.(laws, data.samples))
 end
 
@@ -95,9 +95,7 @@ end
     using DistributionsInference: from_inference, to_logdensity
 
     model = sewer_model(data, assumptions)
-    problem = to_logdensity(
-        model, data.samples; loglik = EpiSewer.loglik(model)
-    )
+    problem = to_logdensity(model, data.samples)
     x = reduce(vcat, [row.value for row in parameter_rows(model)])
     values = from_inference(problem, x)
     @test values == model.values
@@ -109,9 +107,7 @@ end
     using DistributionsInference: logdensity, to_logdensity
 
     model = sewer_model(data, assumptions)
-    problem = to_logdensity(
-        model, data.samples; loglik = EpiSewer.loglik(model)
-    )
+    problem = to_logdensity(model, data.samples)
     x = reduce(vcat, [row.value for row in parameter_rows(model)])
     @test isfinite(logdensity(problem, x))
     n = length(x)
@@ -124,7 +120,7 @@ end
     zeros_in = sewer_data([0.0; concentration[2:end]], flow)
     scored(LOD) = begin
         model = sewer_model(zeros_in, assumptions; quiet..., LOD)
-        EpiSewer.loglik(model)(model.values, zeros_in.samples)
+        EpiSewer.default_loglik(model)(model.values, zeros_in.samples)
     end
     @test scored(EpiSewer.LOD_none()) == -Inf
     @test isfinite(scored(EpiSewer.LOD_assume(100.0)))
@@ -154,16 +150,17 @@ end
     @test days(EpiSewer.seeding_estimate_rw(extend = false)) == 3
 end
 
-@testitem "the piecewise prior spreads changes evenly" begin
-    using Distributions, EpiSewer, StableRNGs
+@testitem "the prior on changepoints is close to EpiSewer's" begin
+    using Distributions, EpiSewer, JSON
 
-    first_window, others = EpiSewer.changepoint_timing(14, 7; strictness = 1)
-    # The first day by which half of a change has happened.
-    law = Dirichlet(first_window)
-    rng = StableRNG(1)
-    days = [findfirst(>=(0.5), cumsum(rand(rng, law))) for _ in 1:20_000]
-    @test all(day -> isapprox(mean(==(day), days), 1 / 14; atol = 0.01), 1:14)
-    @test others != first_window
+    saved = JSON.parsefile(joinpath(@__DIR__, "..", "stan", "piecewise.json"))
+    prior = EpiSewer.changepoint_timing(
+        EpiSewer.Changepoints(61; every = 14, min_distance = 7)
+    )
+    for (ours, theirs) in zip(prior.dists, saved["data"]["timing"])
+        # The root finder of R stops early.
+        @test ours.alpha ≈ theirs atol = 1.0e-4
+    end
 end
 
 @testitem "options that do not go together say so" setup = [Series] begin
@@ -235,6 +232,7 @@ end
         mean(cdf(shedding, day + 1 - u) - cdf(shedding, day - u) for u in times)
             for day in 0:3
     ]
-    @test shedding_dist[1:4] ≈ by_hand rtol = 2.0e-3
+    @test shedding_dist[1:4] ./ shedding_dist[1] ≈ by_hand ./ by_hand[1] rtol =
+        1.0e-6
     @test sum(generation_dist) ≈ sum(shedding_dist) ≈ 1
 end

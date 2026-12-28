@@ -83,12 +83,14 @@ DistributionsInference turns the model into one that [Wren](https://github.com/J
 
 ```julia
 using DistributionsInference: from_inference, to_wren
-using Wren, Mooncake, StableRNGs
+using Wren, StableRNGs
+using Enzyme: Enzyme
 
-posterior = to_wren(model, data.samples; loglik = EpiSewer.loglik(model))
+posterior = to_wren(model, data.samples)
+adtype = AutoEnzyme(; mode = Enzyme.Reverse)
 chain = Wren.nuts(
-    StableRNG(1), posterior, 250, 1; adtype = AutoMooncake(),
-    initial_stepsize = 0.01, reduce_copies = false, progress = false
+    StableRNG(1), posterior, 250, 1; adtype, initial_stepsize = 0.01,
+    reduce_copies = false, progress = false
 )
 draws = from_inference(model, chain; each = true)
 R = [EpiSewer.expected_series(model, draw).R for draw in draws]

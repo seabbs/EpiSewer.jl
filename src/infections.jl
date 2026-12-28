@@ -368,72 +368,9 @@ end
 
 # --- Changepoints ------------------------------------------------------------
 
-@doc raw"""
-    changepoint_timing(every, min_distance; strictness)
-
-The weights of the Dirichlet prior on when, in a window of `every` steps, each
-change happens: one vector for the first window, and one for the others.
-
-They are EpiSewer's, chosen so that each step of the window is as likely as any
-other to be the first by which half of the change has happened, after a change
-in the window before has been given `min_distance` steps.
-
-# Arguments
-
-- `every`: the steps in a window.
-- `min_distance`: the fewest steps between two changes.
-
-# Keyword Arguments
-
-- `strictness`: the sum of the weights over the steps; smaller values make
-  changes more sudden.
-
-# Examples
-
-```jldoctest
-julia> using EpiSewer
-
-julia> first_window, others = EpiSewer.changepoint_timing(14, 7; strictness = 1);
-
-julia> sum(first_window) ≈ sum(others) ≈ 14
-true
-```
-"""
-function changepoint_timing(every, min_distance; strictness)
-    total = strictness * every
-    first_window = _timing(total, every, day -> 1.0)
-    others = _timing(
-        total, every, function (day)
-            day < min_distance || return 1.0
-            before = sum(first_window[1:(every - min_distance + day)])
-            return cdf(Beta(total - before, before), 0.5)
-        end
-    )
-    return first_window, others
-end
-function _timing(total, n, allowed)
-    weights, used = zeros(n), 0.0
-    for day in 1:(n - 1)
-        share = allowed(day)
-        short(w) = cdf(Beta(total - used - w, used + w), 0.5) * share - day / n
-        weights[day] = find_zero(short, (1.0e-6, total - used - 1.0e-6))
-        used += weights[day]
-    end
-    weights[n] = total - used
-    return weights
-end
-
-# One parameter for each window, with the weights held by value: Enzyme refuses
-# a `Dirichlet` whose weights are in an array that is not differentiated.
-function _timing_prior(windows, (first_window, others))
-    names = ntuple(w -> Symbol(:window, w), windows)
-    priors = ntuple(windows) do w
-        weights = w == 1 ? first_window : others
-        return Dirichlet(SVector{length(weights)}(weights))
-    end
-    return NamedTuple{names}(priors)
-end
-_delay(θ) = reduce(hcat, collect(values(θ.delay)))
+_timing(delay, changes, strictness) = delay
+_timing(::Nothing, changes, strictness) =
+    changepoint_timing(changes; concentration = strictness)
 
 @doc raw"""
     R_estimate_piecewise(; keywords...)
@@ -453,8 +390,8 @@ A number is fixed, and a distribution is a prior.
 - `max_distance` and `min_distance`: the most and the fewest days between two
   changes.
 - `strictness`: how sudden changes are; smaller values make them more so.
-- `timing`: the weights of the prior on the day of each change, by default from
-  [`changepoint_timing`](@ref EpiSewer.changepoint_timing).
+- `delay`: the prior on when each change happens, with a column for each, by
+  default `changepoint_timing` in ComposableTimeSeries.
 
 # Examples
 
@@ -467,12 +404,11 @@ julia> EpiSewer.R_estimate_piecewise(max_distance = 21).settings.max_distance
 """
 function R_estimate_piecewise(;
         start = Normal(1, 0.8), change_sd = _SUDDEN, max_distance = 14,
-        min_distance = 7, strictness = 1,
-        timing = changepoint_timing(max_distance, min_distance; strictness)
+        min_distance = 7, strictness = 1, delay = nothing
     )
     return Choice(
         :R_estimate_piecewise; start, change_sd, max_distance, min_distance,
-        strictness
+        strictness, delay
     ) do series
         n = series.R_days - min_distance - 1
         changes = Changepoints(n; every = max_distance, min_distance)
@@ -480,11 +416,11 @@ function R_estimate_piecewise(;
         windows = (n - 1) ÷ max_distance
         priors = (;
             start, change_sd = _each(change_sd, windows),
-            z = _normals(windows), delay = _timing_prior(windows, timing),
+            z = _normals(windows), delay = _timing(delay, changes, strictness),
         )
         return Part(priors) do θ
             held = simulate(
-                block, (; σ = one(θ.start), delay = _delay(θ)),
+                block, (; σ = one(θ.start), θ.delay),
                 [θ.start; θ.change_sd .* θ.z]
             )
             _link.([held; fill(held[end], min_distance + 1)])
@@ -508,8 +444,8 @@ A number is fixed, and a distribution is a prior.
   changes of the trend.
 - `knot_distance`: the days between knots of the spline.
 - `strictness`: how sudden changes are; smaller values make them more so.
-- `timing`: the weights of the prior on when each change happens, by default
-  from [`changepoint_timing`](@ref EpiSewer.changepoint_timing).
+- `delay`: the prior on when each change happens, with a column for each, by
+  default `changepoint_timing` in ComposableTimeSeries.
 
 # Examples
 
@@ -522,15 +458,11 @@ julia> EpiSewer.R_estimate_changepoint_splines(start = 1.0).settings.start
 """
 function R_estimate_changepoint_splines(;
         start = Normal(1, 0.8), trend_sd = _lomax(50, 1), max_distance = 15,
-        min_distance = 6, knot_distance = 3, strictness = 0.5,
-        timing = changepoint_timing(
-            fld(max_distance, knot_distance), cld(min_distance, knot_distance);
-            strictness
-        )
+        min_distance = 6, knot_distance = 3, strictness = 0.5, delay = nothing
     )
     return Choice(
         :R_estimate_changepoint_splines; start, trend_sd, max_distance,
-        min_distance, knot_distance, strictness
+        min_distance, knot_distance, strictness, delay
     ) do series
         n = series.R_days
         knots = reverse((n - knot_distance):(-knot_distance):1)
@@ -545,7 +477,7 @@ function R_estimate_changepoint_splines(;
         held_on = length(knots) - steps
         priors = (;
             start, trend_sd = _each(trend_sd, windows), z = _normals(windows),
-            delay = _timing_prior(windows, timing),
+            delay = _timing(delay, changes, strictness),
         )
         # Two trends closer than 0.01 are as good as the same in EpiSewer, and
         # two values closer than 0.05 are in `Changepoints`.
@@ -553,7 +485,7 @@ function R_estimate_changepoint_splines(;
         return Part(priors) do θ
             trends = θ.trend_sd .* θ.z
             held = simulate(
-                block, (; σ = one(θ.start), delay = _delay(θ)),
+                block, (; σ = one(θ.start), θ.delay),
                 [zero(θ.start); scale .* trends]
             ) ./ scale
             path = cumsum([held; fill(held[end], held_on)])

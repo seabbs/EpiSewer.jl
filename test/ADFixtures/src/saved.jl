@@ -4,9 +4,10 @@
 using Dates: Date
 using DistributionsInference: DistributionsInference, parameter_rows,
     reconstruct_rows, to_logdensity
-using Distributions: LogNormal, Normal
+using Distributions: Dirichlet, LogNormal, Normal, product_distribution
 using EpiSewer: EpiSewer, sewer_assumptions, sewer_data, sewer_model
 using JSON: JSON
+using StaticArrays: SVector
 
 # As in options.R: the plain options, and what each file changes.
 const PLAIN = (;
@@ -26,13 +27,13 @@ const CHOICES = (;
     smooth_derivative = data -> (;
         PLAIN..., R = EpiSewer.R_estimate_smooth_derivative(),
     ),
-    # The root finder of R stops early, so its weights are 1e-4 from ours.
+    # The root finder of R stops early, so its prior is 1e-4 from ours.
     piecewise = data -> (;
-        PLAIN..., R = EpiSewer.R_estimate_piecewise(; timing = _timing(data)),
+        PLAIN..., R = EpiSewer.R_estimate_piecewise(; delay = _delay(data)),
     ),
     changepoint_splines = data -> (;
         PLAIN..., R = EpiSewer.R_estimate_changepoint_splines(;
-            timing = _timing(data)
+            delay = _delay(data)
         ),
     ),
     growth = data -> (;
@@ -80,7 +81,14 @@ const CHOICES = (;
     ),
 )
 _numbers(x) = Float64[v for v in x]
-_timing(data) = Tuple(_numbers.(data["timing"]))
+function _delay(data)
+    first_window, later = map(data["timing"]) do weights
+        Dirichlet(SVector{length(weights)}(_numbers(weights)))
+    end
+    return product_distribution(
+        first_window, ntuple(_ -> later, data["windows"] - 1)...
+    )
+end
 
 # The model of one file, with its problem and points: the values in the order of
 # the rows, and what our density should be.
@@ -107,9 +115,7 @@ function saved(name)
         load_per_case = Float64(data["load_per_case"])
     )
     model = sewer_model(given, assumptions; CHOICES[name](data)...)
-    problem = to_logdensity(
-        model, given.samples; loglik = EpiSewer.loglik(model)
-    )
+    problem = to_logdensity(model, given.samples)
     return (; model, problem, points = [_point(model, p) for p in points])
 end
 passmissing_int(xs) = [ismissing(x) ? missing : Int(x) for x in xs]

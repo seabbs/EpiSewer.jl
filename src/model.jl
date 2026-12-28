@@ -346,23 +346,8 @@ function _infections(::Nothing, values, delays, R, seeds)
     return [seeds; Recurrence(delays.generation)(R; history = seeds)]
 end
 
-@doc raw"""
-    loglik(model)
-
-The log likelihood of a model, as a function of the parameter values and the
-samples.
-
-# Arguments
-
-- `model`: from [`sewer_model`](@ref).
-
-# Examples
-
-```julia
-problem = to_logdensity(model, data.samples; loglik = EpiSewer.loglik(model))
-```
-"""
-loglik(model::SewerModel) = LogLikelihood(model)
+# How DistributionsInference scores a model, from its values and the samples.
+default_loglik(model::SewerModel) = LogLikelihood(model)
 
 struct LogLikelihood{M <: SewerModel} <: Function
     model::M

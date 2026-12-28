@@ -31,7 +31,7 @@ The log density of each option marked with a tick is tested against EpiSewer's o
 | `noise` | `noise_estimate`, the default | `measured_concentration` in PolymeraseChainReaction | ✓ |
 | | `noise_estimate_constant_var` | `measured_concentration` in PolymeraseChainReaction | ✓ |
 | | `noise_estimate_dPCR` | `digital_pcr` in PolymeraseChainReaction | ✓ |
-| | `noise_estimate_dPCR_params` | `digital_pcr_cv` in PolymeraseChainReaction | to 0.01 |
+| | `noise_estimate_dPCR_params` | `digital_pcr_cv` in PolymeraseChainReaction | with its formula for the error |
 | `LOD` | `LOD_none`, the default | | ✓ |
 | | `LOD_assume` | `detection` in PolymeraseChainReaction | ✓ |
 | | `LOD_estimate_dPCR` | `detection` in PolymeraseChainReaction | ✓ |
@@ -48,5 +48,11 @@ They go to `sewer_assumptions` and `sewer_data`, and `load_per_case_calibrate` w
 - The variation between people is a normal draw at any number of infections.
   EpiSewer uses an exact gamma for days with few infections.
 - With replicates, the prior on the first infections reads all of them, and that of EpiSewer the first.
-- `noise_estimate_dPCR_params` leaves out the average over the error before the machine.
+- The prior on when a changepoint happens is solved exactly.
+  The root finder in R stops early, so its weights differ by up to about 0.0001.
+  When `min_distance` equals `max_distance`, the prior is that for one day less.
+- `noise_estimate_dPCR_params` takes the error of digital PCR from an exponential.
+  EpiSewer takes the first terms of its series, averaged over the error before the machine.
+  The log densities of 35 samples differ by less than 0.01, and agree when the formula is the same.
+- With `noise_estimate_dPCR_params`, the chance of detecting nothing is averaged over a gamma error before the machine, and that of EpiSewer over a log-normal one by default.
 - Forecasts, `R_estimate_approx`, and sampling with Pathfinder are not here yet.

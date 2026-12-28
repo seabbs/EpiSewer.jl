@@ -261,8 +261,8 @@ and their volume.
 
 The error is that of `digital_pcr_cv` from PolymeraseChainReaction, which is
 larger at low concentrations.
-EpiSewer also averages it over the error before the machine, which makes a
-small difference.
+EpiSewer takes the first terms of the same exponential, averaged over the error
+before the machine, which makes a small difference.
 
 # Keyword Arguments
 
@@ -272,6 +272,8 @@ A number is fixed, and a distribution is a prior.
 - `max_partitions`: the partitions a machine can have.
 - `partition_loss_mean` and `partition_loss_variation`: the mean and standard
   deviation of the share of partitions lost, on the logit scale.
+  The defaults are EpiSewer's: most likely 5% to 30% are lost, with a standard
+  deviation of 0.5 to 2.
 - `partition_loss_max`: the largest share that can be lost.
 - `volume_scaled`: the volume of one partition, times the concentration in it
   for a concentration of 1 in the sample.
@@ -291,8 +293,8 @@ julia> noise.settings.partition_loss_max
 """
 function noise_estimate_dPCR_params(;
         cv = _positive(0, 1), max_partitions = Uniform(20_000, 40_000),
-        partition_loss_mean = _between(Normal, logit(0.05), logit(0.3)),
-        partition_loss_variation = _between(_positive, 0.5, 2),
+        partition_loss_mean = Normal(-1.8958684, 0.6374856),
+        partition_loss_variation = _positive(1.2424642, 0.4600793),
         partition_loss_max = 0.5, volume_scaled = Uniform(1.0e-6, 1.0e-4),
         replicates = false, pre_replicate_cv = _positive(0, 1)
     )
@@ -316,17 +318,21 @@ function noise_estimate_dPCR_params(;
             )
             partitions = θ.max_partitions .* (1 .- lost)
             cvs = _dPCR_cv.(y, θ.cv, partitions, θ.volume)
-            Measured(Family{Gamma}(), y, cvs, partitions .* θ.volume)
+            rates = _rate_with_error.(y, θ.cv, partitions .* θ.volume)
+            Measured(Family{Gamma}(), y, cvs, rates)
         end
     end
 end
-# A normal prior with 5% and 95% quantiles near those given, as in EpiSewer.
-_between(prior, low, high) =
-    prior((low + high) / 2, (high - low) / (2 * quantile(Normal(), 0.95)))
 # A share on the logit scale, normal below `most`, from a uniform draw.
 function _share_lost(u, mean, sd, most)
     below = cdf(Normal(), (most - mean) / sd)
     return logistic(mean + sd * quantile(Normal(), u * below))
+end
+# The rate for which `exp(-rate * x)` is the chance of no copies in a sample of
+# mean `x`, averaged over a gamma error of `cv` before the machine.
+function _rate_with_error(x, cv, rate)
+    z = rate * x * cv^2
+    return rate * (abs(z) < 1.0e-8 ? 1 - z / 2 : log1p(z) / z)
 end
 # As `digital_pcr_cv`, with the partitions of each measurement.
 _dPCR_cv(x, cv, partitions, volume) =

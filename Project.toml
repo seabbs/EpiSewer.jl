@@ -21,8 +21,6 @@ KernelFunctions = "ec8451be-7e33-11e9-00cf-bbf324bd1392"
 LogExpFunctions = "2ab3a3ac-af41-5b50-aa03-7779005ae688"
 PolymeraseChainReaction = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
-Roots = "f2b01f46-fcfa-551c-844a-d8ac1e96c665"
-StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 Wastewater = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
 
 [extras]
@@ -30,8 +28,8 @@ EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
 
 [sources]
 ComposableRecurrences = {rev = "d158705b7b117b7d3247bbfafa20c2e432191fd2", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
-ComposableTimeSeries = {rev = "d4bef138f9eb14515140460a950bd21431965e02", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
-DistributionsInference = {rev = "acab3dac7ec6b51ea7795750fab3395e76265077", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+ComposableTimeSeries = {rev = "490022ac60df8ff0f95d94fdcd9576b21a9bac74", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
+DistributionsInference = {rev = "2bb0d5111a80fc185f170ba4b77166b2172af80e", url = "https://github.com/EpiAware/DistributionsInference.jl"}
 EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 PolymeraseChainReaction = {rev = "0a9faa314d474441f6af3c9a59fdfefac621d3ab", url = "https://github.com/EpiAware/PolymeraseChainReaction.jl"}
 ReproductionNumber = {rev = "0cb4f583a33294bff567b1ce0f2d3d3e313001a3", url = "https://github.com/EpiAware/ReproductionNumber.jl"}
@@ -52,7 +50,5 @@ KernelFunctions = "0.10, 0.11"
 LogExpFunctions = "0.3, 1"
 PolymeraseChainReaction = "0.1"
 ReproductionNumber = "0.1"
-Roots = "2, 3"
-StaticArrays = "1"
 Wastewater = "0.1"
 julia = "1.12"

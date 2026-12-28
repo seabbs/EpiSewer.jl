@@ -115,8 +115,7 @@ for path in sorted(glob.glob("work/*_data.json")):
                 rows.reshape(-1, windows).T.ravel().tolist()
             )
             weights, offset = timing(values, data)
-            for window, row in enumerate(weights, start=1):
-                ours[f"R.delay.window{window}"] = row
+            ours["R.delay"] = sum(weights, [])
         if name == "changepoint_splines":
             # Stan samples noise for the spline too, which it never uses.
             unused = np.array(values["bs_coeff_noise_raw"])
@@ -147,6 +146,7 @@ for path in sorted(glob.glob("work/*_data.json")):
     if name == "partitions":
         saved.update(samples=counts["positive"], total=counts["total"])
     if name in ("piecewise", "changepoint_splines"):
+        saved["windows"] = flat(data["scp_n_knots"])[0]
         saved["timing"] = [data["scp_alpha_base"], data["scp_alpha_adjusted"]]
     with open(f"{name}.json", "w") as file:
         json.dump(dict(data=saved, points=points), file, ensure_ascii=False)
