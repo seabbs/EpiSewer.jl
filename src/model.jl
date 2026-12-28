@@ -1,7 +1,7 @@
 @doc raw"""
-    sewer_data(concentration, flow)
+    sewer_data(concentration, flow; cases = nothing)
 
-The samples and the flow of a series.
+The samples and the flow of a series, and the reported cases if there are any.
 
 # Arguments
 
@@ -11,6 +11,13 @@ The samples and the flow of a series.
   and a column for each replicate.
   Counts of positive partitions go here too.
 - `flow`: the flow on every day, in the volume the concentration is given for.
+
+# Keyword Arguments
+
+- `cases`: the cases reported on every day, `missing` where there is no count.
+  They end on the last day of the series and may start before its first.
+  Pass [`cases_observe`](@ref EpiSewer.cases_observe) to [`sewer_model`](@ref)
+  to fit them.
 
 # Examples
 
@@ -25,7 +32,7 @@ julia> data.days
  3
 ```
 """
-function sewer_data(concentration, flow)
+function sewer_data(concentration, flow; cases = nothing)
     size(concentration, 1) == length(flow) || throw(
         DimensionMismatch(
             "sewer_data needs the flow of every day, got $(length(flow)) " *
@@ -40,6 +47,27 @@ function sewer_data(concentration, flow)
         flow = float.(collect(skipmissing(flow))),
         days = [first(Tuple(index)) for index in taken],
         samples = [concentration[index] for index in taken],
+        _case_data(cases, length(flow))...,
+    )
+end
+
+_case_data(::Nothing, days) = (;)
+function _case_data(cases, days)
+    length(cases) >= days || throw(
+        DimensionMismatch(
+            "cases need an entry for each of the $days days, `missing` " *
+                "where there is no count, got $(length(cases))"
+        )
+    )
+    counted = findall(!ismissing, cases)
+    isempty(counted) && throw(ArgumentError("there is no count in cases"))
+    counts = [cases[day] for day in counted]
+    all(count -> count >= 0 && isinteger(count), counts) || throw(
+        ArgumentError("cases must be whole numbers, 0 or more; round them")
+    )
+    return (;
+        cases = Int.(counts), case_days = counted,
+        case_series_days = length(cases),
     )
 end
 
@@ -179,6 +207,7 @@ The defaults are those of EpiSewer.
 - `concentrations`: what the samples are.
 - `noise`: the error of the laboratory.
 - `LOD`: its limit of detection.
+- `cases`: how infections are reported as cases, to fit them too.
 
 # Examples
 
@@ -196,12 +225,12 @@ function sewer_model(
         load_variation = load_variation_estimate(),
         sample_effects = sample_effects_none(), outliers = outliers_estimate(),
         concentrations = concentrations_observe(), noise = noise_estimate(),
-        LOD = LOD_none()
+        LOD = LOD_none(), cases = cases_none()
     )
     isempty(data.samples) && throw(ArgumentError("there is no sample to fit"))
     choices = (;
         R, seeding, infection_noise, load_variation, sample_effects, outliers,
-        concentrations, noise, LOD,
+        concentrations, noise, LOD, cases,
     )
     series = _series(data, assumptions, choices)
     parts = map(choice -> choice(series), choices)
@@ -226,7 +255,10 @@ function sewer_model(
         load = assumptions.load_per_case ./ data.flow,
         extra = assumptions.load_per_case / median(data.flow),
     )
-    return SewerModel(parts, priors, values, (; delays, scale, data.days))
+    return SewerModel(
+        parts, priors, values,
+        (; delays, scale, data.days, series.earlier)
+    )
 end
 
 # The lengths and the data that a choice needs; see `Choice`.
@@ -235,8 +267,9 @@ function _series(data, assumptions, choices)
         assumptions
     days, G = length(data.flow), length(generation_dist)
     S, L, D = length.((shedding_dist, incubation_dist, residence_dist)) .- 1
-    # Infections run from the first day that can reach the first sample.
-    total_days = days + S + L + D
+    # Infections run from the first day that can reach the first sample or case.
+    earlier = max(0, _case_days_before(choices.cases, data) - S - D)
+    total_days = days + S + L + D + earlier
     seeding_days = G
     if get(choices.seeding.settings, :extend, false)
         seeding_days += max(0, _first_detected(data) - 1 - G)
@@ -260,7 +293,7 @@ function _series(data, assumptions, choices)
         )
     )
     return (;
-        days, load_days = total_days - L, total_days, seeding_days,
+        days, load_days = days + S + D, earlier, total_days, seeding_days,
         R_days = total_days - seeding_days, partial_days = late(delay) - 1,
         partial_generation = late(generation_dist),
         start = _start_prior(data, assumptions, choices, total), data,
@@ -303,8 +336,10 @@ end
     expected_series(model, values = model.values)
 
 What the model expects on each day: the reproduction number `R`, the
-infections, the load in people, and the concentration.
+infections, the load in people, the concentration, and the `cases` when it has
+them.
 
+All end on the last day.
 The first three start before the first sample, as infections then still reach
 the sewer.
 
@@ -323,22 +358,27 @@ series.R
 """
 function expected_series(model::SewerModel, values = model.values)
     (; parts) = model
-    (; delays, scale) = model.data
+    (; delays, scale, earlier) = model.data
     R = parts.R(values.R)
     seeds = parts.seeding(values.seeding, R)
     noise = parts.infection_noise(values.infection_noise)
     infections = _infections(noise, values, delays, R, seeds)
     incubation, shedding, residence = delays.starts
-    shedders = delays.incubation(infections; start = incubation)
-    load = parts.load_variation(values.load_variation, shedders)
+    ill = delays.incubation(infections; start = incubation)
+    load = parts.load_variation(values.load_variation, _late(ill, earlier))
     sewer = delays.residence(
         delays.shedding(load; start = shedding); start = residence
     )
     effects = parts.sample_effects(values.sample_effects)
     extra = parts.outliers(values.outliers)
     concentration = scale.load .* sewer .* effects .+ scale.extra .* extra
-    return (; R, seeds, infections, load, concentration)
+    cases = parts.cases(values.cases, ill)
+    series = (; R, seeds, infections, load, concentration)
+    return cases === nothing ? series : (; series..., cases)
 end
+
+# Without the days that only the cases need.
+_late(ill, earlier) = earlier == 0 ? ill : ill[(earlier + 1):end]
 
 # With noise the infections are parameters, and without it they follow.
 _infections(noise, values, delays, R, seeds) = values.infections
@@ -352,13 +392,17 @@ default_loglik(model::SewerModel) = LogLikelihood(model)
 struct LogLikelihood{M <: SewerModel} <: Function
     model::M
 end
-function (l::LogLikelihood)(values, samples)
+function (l::LogLikelihood)(values, observed)
     (; parts, data) = l.model
-    (; concentration) = expected_series(l.model, values)
-    mixed = parts.concentrations(values.concentrations, concentration)
+    expected = expected_series(l.model, values)
+    mixed = parts.concentrations(values.concentrations, expected.concentration)
     measured = parts.noise(values.noise, mixed[data.days])
-    return _score(measured, parts.LOD(values.LOD, measured), samples)
+    LOD = parts.LOD(values.LOD, measured)
+    return _score(measured, LOD, _samples(observed)) +
+        _score_cases(get(expected, :cases, nothing), values.cases, observed)
 end
+_samples(samples) = samples
+_samples(data::NamedTuple) = data.samples
 
 # The infections given the reproduction number and the first days.
 _infection_logpdf(::Nothing, model, values) = false

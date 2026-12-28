@@ -20,6 +20,7 @@ FillArrays = "1a297f60-69ca-5386-bcde-b61e274b549b"
 KernelFunctions = "ec8451be-7e33-11e9-00cf-bbf324bd1392"
 LogExpFunctions = "2ab3a3ac-af41-5b50-aa03-7779005ae688"
 PolymeraseChainReaction = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
+ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
 ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 Wastewater = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
 
@@ -32,6 +33,7 @@ ComposableTimeSeries = {rev = "490022ac60df8ff0f95d94fdcd9576b21a9bac74", url = 
 DistributionsInference = {rev = "2bb0d5111a80fc185f170ba4b77166b2172af80e", url = "https://github.com/EpiAware/DistributionsInference.jl"}
 EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
 PolymeraseChainReaction = {rev = "0a9faa314d474441f6af3c9a59fdfefac621d3ab", url = "https://github.com/EpiAware/PolymeraseChainReaction.jl"}
+ReparameterisedDistributions = {rev = "eb77e7e86d8180b161eb58ca2b9ccb51ea430aaf", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
 ReproductionNumber = {rev = "0cb4f583a33294bff567b1ce0f2d3d3e313001a3", url = "https://github.com/EpiAware/ReproductionNumber.jl"}
 Wastewater = {rev = "6463b861fdd40ff9c9b57fd3026f93839bb03b74", url = "https://github.com/EpiAware/Wastewater.jl"}
 
@@ -49,6 +51,7 @@ EpiAwareADTools = "0.2.5"
 KernelFunctions = "0.10, 0.11"
 LogExpFunctions = "0.3, 1"
 PolymeraseChainReaction = "0.1"
+ReparameterisedDistributions = "0.4"
 ReproductionNumber = "0.1"
 Wastewater = "0.1"
 julia = "1.12"

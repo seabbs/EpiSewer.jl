@@ -67,7 +67,7 @@ end
     scenarios(; with_reference = false, category = :marginal)
 
 The AD gradient scenarios, one for each option that is compared with EpiSewer's
-Stan model. Each is a `DIT.Scenario{:gradient, :out}` whose `res1` carries a
+Stan model, and two with reported cases. Each is a `DIT.Scenario{:gradient, :out}` whose `res1` carries a
 ForwardDiff reference when `with_reference = true`.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
@@ -83,16 +83,24 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             )
         )
     end
+    for (name, by_date) in CASES
+        (; model, problem, xs) = saved_cases(; by_date)
+        push!(
+            out, _scenario(Density(problem, model), xs[2]; name, with_reference)
+        )
+    end
     return out
 end
+const CASES = ("cases" => false, "cases_by_date" => true)
 
 @doc raw"""
     benchmark_scenario_names()
 
 The options that the documentation times: the default, one that takes a
-recursion for the reproduction number, and one that counts partitions.
+recursion for the reproduction number, one that counts partitions, and one with
+reported cases.
 """
-benchmark_scenario_names() = ["default", "ets", "dPCR"]
+benchmark_scenario_names() = ["default", "ets", "dPCR", "cases"]
 
 @doc raw"""
     replay_points()
@@ -100,10 +108,16 @@ benchmark_scenario_names() = ["default", "ets", "dPCR"]
 Where a compiled tape is replayed: parameter values must stay in range, so
 these are the other points saved with the densities.
 """
-replay_points() = Dict(
-    string(name) => [p.x for p in saved(name).points[[1, 4]]]
-        for name in keys(CHOICES)
-)
+function replay_points()
+    points = Dict(
+        string(name) => [p.x for p in saved(name).points[[1, 4]]]
+            for name in keys(CHOICES)
+    )
+    for (name, by_date) in CASES
+        points[name] = saved_cases(; by_date).xs[[1, 4]]
+    end
+    return points
+end
 
 @doc raw"""
     backends()
