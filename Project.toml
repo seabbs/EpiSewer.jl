@@ -1,10 +1,11 @@
 name = "EpiSewer"
 uuid = "2df4a3a2-2113-4925-824e-30cf3f139497"
+license = "MIT"
 version = "0.1.0"
 authors = ["Sam Abbott <contact@samabbott.co.uk>"]
 
 [workspace]
-projects = ["test", "docs"]
+projects = ["test"]
 
 [deps]
 CSV = "336ed68f-0bac-5ca0-87d4-7b16caf5d00b"
