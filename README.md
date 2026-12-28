@@ -1,4 +1,4 @@
-# EpiSewer.jl <img src="docs/src/assets/logo.svg" width="150" alt="episewer logo" align="right">
+# EpiSewer <picture><source media="(prefers-color-scheme: dark)" srcset="docs/src/assets/logo-dark.svg"><img src="docs/src/assets/logo.svg" width="150" alt="EpiSewer logo" align="right"></picture>
 
 <!-- badges:start -->
 | **Documentation** | **Build Status** | **Code Quality** | **License & DOI** | **Downloads** |
@@ -10,15 +10,15 @@
 | [![cov ForwardDiff](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-forwarddiff)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-forwarddiff) | [![cov ReverseDiff](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-reversediff)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-reversediff) | [![cov ReverseDiff compiled](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-reversediff-compiled)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-reversediff-compiled) | [![cov Enzyme forward](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-enzyme-forward)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-enzyme-forward) | [![cov Enzyme reverse](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-enzyme-reverse)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-enzyme-reverse) | [![cov Mooncake reverse](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-mooncake-reverse)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-mooncake-reverse) | [![cov Mooncake forward](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-mooncake-forward)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-mooncake-forward) |
 <!-- badges:end -->
 
-EpiSewer.jl estimates how fast a pathogen spreads from its concentration in wastewater.
+Estimate how fast a pathogen spreads from its concentration in wastewater.
 
-## Why EpiSewer.jl?
+## Why EpiSewer?
 
-- Wastewater measures transmission without depending on who comes forward for a test, so it keeps reporting when testing falls away.
-- Every step of the model is an argument, so changing one means passing another option and not editing the model.
-- A model is an ordinary Julia object, so you can evaluate it, plot it and test it without a sampler.
-- The same model can be fitted with Wren, Turing or an optimiser.
-- Days without a sample, and samples in which nothing was detected, need no filling in.
+- Follow transmission without depending on who comes forward for a test, so the estimate goes on when testing falls away.
+- Change one step of the model by passing another option, and leave the rest as it is.
+- Look at what a model expects before fitting it, as it is an ordinary Julia object.
+- Fit the same model with Wren, Turing or an optimiser.
+- Use the samples you have: days with none, and samples in which nothing was detected, need no filling in.
 
 ### Derived from EpiSewer
 
@@ -31,6 +31,29 @@ The tests compare the log density with that of EpiSewer's own Stan model.
 
 You supply how people shed, as a distribution or as daily shares.
 Unlike EpiSewer, this package does not estimate it.
+
+## Installation
+
+With Julia 1.13 or later:
+
+```julia
+using Pkg
+Pkg.add(url = "https://github.com/seabbs/EpiSewer.jl")
+```
+
+With Julia 1.12, clone the repository:
+
+```sh
+git clone https://github.com/seabbs/EpiSewer.jl
+```
+
+Then, from the folder that holds the clone, instantiate its environment:
+
+```julia
+using Pkg
+Pkg.activate("EpiSewer.jl")
+Pkg.instantiate()
+```
 
 ## Getting started
 
@@ -119,9 +142,10 @@ draw(
 - [ComposableTimeSeries.jl](https://github.com/EpiAware/ComposableTimeSeries.jl): how the reproduction number changes.
 - [DistributionsInference.jl](https://github.com/EpiAware/DistributionsInference.jl): fitting with Wren, Turing or an optimiser.
 
-## Documentation
+## Where to learn more
 
-Full documentation is hosted at [samabbott.co.uk/EpiSewer.jl](https://samabbott.co.uk/EpiSewer.jl/stable/).
+- [GitHub Repository](https://github.com/seabbs/EpiSewer.jl)
+- [Documentation](https://samabbott.co.uk/EpiSewer.jl/stable/)
 
 <!-- standard-sections:start -->
 <!-- MANAGED by EpiAwarePackageTools.scaffold — do not edit between the
