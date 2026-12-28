@@ -1,6 +1,6 @@
 @doc raw"""
-One choice in a wastewater model: what it does, and the priors of its
-parameters.
+One step of a wastewater model for a series of a given length: what it does,
+and the priors of its parameters.
 
 `build` is called with the parameter values, as a named tuple, and with what
 the step needs.
@@ -10,18 +10,17 @@ an entry can be a named tuple of these.
 A [`Given`](@ref EpiSewer.Given) marks a parameter whose prior depends on the
 others, which `extra` scores.
 
-The option functions, such as
-[`R_estimate_gp`](@ref EpiSewer.R_estimate_gp), return one.
-
 # Examples
 
 ```jldoctest
-julia> using EpiSewer, Distributions
+julia> using EpiSewer
 
-julia> noise = EpiSewer.noise_estimate(cv = 0.3);
+julia> double = EpiSewer.Part((θ, x) -> θ.a .* x, (; a = 2.0));
 
-julia> noise.priors
-(cv = 0.3,)
+julia> double((; a = 2.0), [1.0, 3.0])
+2-element Vector{Float64}:
+ 2.0
+ 6.0
 ```
 """
 struct Part{B, P <: NamedTuple, E}
@@ -32,94 +31,54 @@ struct Part{B, P <: NamedTuple, E}
     "The log density of the parameters whose prior depends on the others."
     extra::E
 end
-Part(build, priors) = Part(build, priors, _nothing_extra)
-_nothing_extra(θ) = false
+Part(build, priors::NamedTuple) = Part(build, priors, Returns(false))
 
 (part::Part)(θ, args...) = part.build(θ, args...)
 
-Base.show(io::IO, part::Part) =
-    print(io, nameof(typeof(part.build)), part.priors)
-
 @doc raw"""
-A parameter whose prior depends on other parameters, with a `value` to start
-from and the range it lies in, its `support`.
+A choice for one step of a wastewater model, such as
+[`R_estimate_gp`](@ref EpiSewer.R_estimate_gp) returns.
+
+It has a `name`, the `settings` it was made with, and `size`, a function that
+makes the [`Part`](@ref EpiSewer.Part) for a series.
+[`sewer_model`](@ref) calls it with a named tuple of the lengths and the data,
+so a user never gives them:
+
+- `days`: the days of the data, and `load_days` and `R_days`, those with a load
+  and with a reproduction number, which start earlier.
+- `seeding_days`: the days before the renewal equation starts.
+- `partial_days` and `partial_generation`: how recent an infection is when 90%
+  of it has not yet reached the sewer, and when 90% of those it causes have not
+  yet happened.
+- `start`: a prior on the log of the infections on the first day.
+- `data` and `assumptions`: as given to [`sewer_model`](@ref).
 
 # Examples
 
 ```jldoctest
 julia> using EpiSewer
 
-julia> EpiSewer.Given([10.0, 12.0], (0.0, Inf)).support
-(0.0, Inf)
+julia> EpiSewer.R_estimate_rw(start = 1.0).name
+:R_estimate_rw
 ```
 """
-struct Given{V}
-    "A value inside the range, which also gives the size."
-    value::V
-    "The lower and upper bound."
-    support::Tuple{Float64, Float64}
+struct Choice{F, S <: NamedTuple}
+    "The name of the option."
+    name::Symbol
+    "What it was made with."
+    settings::S
+    "The function from a series to a [`Part`](@ref EpiSewer.Part)."
+    size::F
 end
-Given(value) = Given(value, (-Inf, Inf))
+Choice(size, name::Symbol; settings...) = Choice(name, values(settings), size)
+(choice::Choice)(series) = choice.size(series)
 
-# --- Rows for DistributionsInference -----------------------------------------
-#
-# The parameters are a nested named tuple of numbers and arrays, in the same
-# shape as the priors.
-
-# A value to start from.
-_start(prior::UnivariateDistribution) = float(median(prior))
-_start(prior::Distribution) = map(_start, _elements(prior))
-# A product of normals is one of these.
-_start(prior::AbstractMvNormal) = collect(mean(prior))
-_start(given::Given) = given.value
-_start(fixed) = fixed
-_start(priors::NamedTuple) = map(_start, priors)
-
-_elements(d::Distributions.ProductDistribution) = collect(d.dists)
-_elements(d::Distributions.Product) = collect(d.v)
-
-function _rows!(rows, name, priors::NamedTuple, values::NamedTuple)
-    for key in keys(priors)
-        inner = isempty(name) ? string(key) : string(name, ".", key)
-        _rows!(rows, inner, priors[key], values[key])
-    end
-    return rows
+function Base.show(io::IO, choice::Choice)
+    settings = ("$key = $value" for (key, value) in pairs(choice.settings))
+    return print(io, choice.name, "(", join(settings, ", "), ")")
 end
-function _rows!(rows, name, prior::Distribution, value)
-    support = _support(prior)
-    return push!(rows, (; name = Symbol(name), value, prior, support))
-end
-function _rows!(rows, name, given::Given, value)
-    row = (;
-        name = Symbol(name), value, prior = nothing, support = given.support,
-    )
-    return push!(rows, row)
-end
-_rows!(rows, name, fixed, value) = rows
 
-_support(d::UnivariateDistribution) = float.(extrema(d))
-_support(d::Distribution) = _support(first(_elements(d)))
-_support(::AbstractMvNormal) = (-Inf, Inf)
-
-# The values with the estimated ones taken in order from `x`, from `at` on,
-# and the next position.
-function _take(priors::NamedTuple{K}, values::NamedTuple, x, at) where {K}
-    taken, at = _take_each(Tuple(priors), Tuple(values), x, at)
-    return NamedTuple{K}(taken), at
-end
-_take_each(::Tuple{}, ::Tuple{}, x, at) = (), at
-function _take_each(priors::Tuple, values::Tuple, x, at)
-    one, at = _take(first(priors), first(values), x, at)
-    rest, at = _take_each(Base.tail(priors), Base.tail(values), x, at)
-    return (one, rest...), at
-end
-_take(::Union{Distribution, Given}, ::Real, x, at) = x[at], at + 1
-function _take(::Union{Distribution, Given}, value::AbstractArray, x, at)
-    n = length(value)
-    return x[at:(at + n - 1)], at + n
-end
-_take(fixed, value, x, at) = value, at
-
+# The log density that the parts add for parameters that depend on others.
 _extra(parts::NamedTuple, θ::NamedTuple) = _extra(Tuple(parts), Tuple(θ))
 _extra(::Tuple{}, ::Tuple{}) = false
 function _extra(parts::Tuple, θ::Tuple)

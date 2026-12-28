@@ -10,14 +10,14 @@
 | [![cov ForwardDiff](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-forwarddiff)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-forwarddiff) | [![cov ReverseDiff](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-reversediff)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-reversediff) | [![cov ReverseDiff compiled](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-reversediff-compiled)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-reversediff-compiled) | [![cov Enzyme forward](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-enzyme-forward)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-enzyme-forward) | [![cov Enzyme reverse](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-enzyme-reverse)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-enzyme-reverse) | [![cov Mooncake reverse](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-mooncake-reverse)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-mooncake-reverse) | [![cov Mooncake forward](https://codecov.io/gh/seabbs/EpiSewer.jl/graph/badge.svg?flag=ad-mooncake-forward)](https://app.codecov.io/gh/seabbs/EpiSewer.jl?flags%5B0%5D=ad-mooncake-forward) |
 <!-- badges:end -->
 
-*A Julia version of the [EpiSewer](https://github.com/adrian-lison/EpiSewer) wastewater model, built from EpiAware packages.*
+EpiSewer.jl estimates how fast a pathogen spreads from its concentration in wastewater.
 
 ## Why EpiSewer.jl?
 
 - Wastewater measures transmission without depending on who comes forward for a test, so it keeps reporting when testing falls away.
 - Every step of the model is an argument, so changing one means passing another option and not editing the model.
 - A model is an ordinary Julia object, so you can evaluate it, plot it and test it without a sampler.
-- Fit the same model with Wren, Turing or an optimiser.
+- The same model can be fitted with Wren, Turing or an optimiser.
 - Days without a sample, and samples in which nothing was detected, need no filling in.
 
 ### Derived from EpiSewer
@@ -41,7 +41,7 @@ The example data are daily SARS-CoV-2 (N1 gene) concentrations in gene copies pe
 Here only the samples from Mondays and Thursdays are used.
 
 ```julia
-using EpiSewer, CensoredDistributions, Distributions, DistributionsInference
+using EpiSewer, CensoredDistributions, Distributions
 using Dates: dayabbr
 
 zurich = EpiSewer.example_data()
@@ -74,36 +74,40 @@ Shedding is counted from symptoms here, so `incubation_dist` is the time from in
 model = sewer_model(data, assumptions)
 ```
 
-Each keyword of `sewer_model` is one step, and its default is that of EpiSewer.
-A number given to an option is fixed, and a distribution is a prior for a value to estimate:
+Each step has an option with the name it has in EpiSewer, and the defaults are the same.
+To change one, pass another, as in `sewer_model(data, assumptions; R = EpiSewer.R_estimate_rw())`.
+
+### Fit
+
+DistributionsInference turns the model into one that [Wren](https://github.com/JuliaBayes/Wren.jl) can sample:
 
 ```julia
-other = sewer_model(
-    data, assumptions; outliers = EpiSewer.outliers_none,
-    noise = EpiSewer.noise_estimate(cv = 0.3)
+using DistributionsInference: from_inference, to_wren
+using Wren, Mooncake, StableRNGs
+
+posterior = to_wren(model, data.samples; loglik = EpiSewer.loglik(model))
+chain = Wren.nuts(
+    StableRNG(1), posterior, 250, 1; adtype = AutoMooncake(),
+    initial_stepsize = 0.01, reduce_copies = false, progress = false
+)
+draws = from_inference(model, chain; each = true)
+R = [EpiSewer.expected_series(model, draw).R for draw in draws]
+```
+
+Each draw gives a series of the reproduction number, and the band holds 90% of them:
+
+```julia
+using AlgebraOfGraphics, CairoMakie, Statistics
+
+shown = eachindex(date)
+at(p) = [quantile([r[end - length(date) + t] for r in R], p) for t in shown]
+band = (; day = date, low = at(0.05), high = at(0.95))
+draw(
+    AlgebraOfGraphics.data(band) * visual(Band, alpha = 0.4) *
+        mapping(:day, :low, :high) + mapping([1]) * visual(HLines);
+    axis = (xlabel = "Date", ylabel = "Reproduction number")
 )
 ```
-
-`expected_series` gives what a model expects for its values, before any fitting:
-
-```julia
-series = EpiSewer.expected_series(model)
-length(series.R), length(series.concentration)
-```
-
-### Fitting
-
-`to_wren` and `to_turing` from DistributionsInference turn the model into one that Wren or Turing can sample:
-
-```julia
-using DistributionsInference: from_inference, to_logdensity, logdensity
-
-problem = to_logdensity(model, data.samples; loglik = EpiSewer.loglik(model))
-values = reduce(vcat, [row.value for row in parameter_rows(model)])
-logdensity(problem, values)
-```
-
-`from_inference` turns each draw back into named values, which `expected_series` takes.
 
 ## Related packages
 

@@ -18,7 +18,7 @@ const HEAVY_TUTORIALS = String[]
 
 # Where tutorial `.jl` sources and rendered `.md` pages live, relative to
 # `docs/src`.
-const TUTORIALS_SUBDIR = joinpath("getting-started", "tutorials")
+const TUTORIALS_SUBDIR = "getting-started"
 
 # Fast-build stubs (`--skip-notebooks`): `"file.md" => "# Heading"` pairs.
 # Preserve the tutorial's `@id` in the heading (e.g. `"# [Title](@id
@@ -191,9 +191,8 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # optional FAQ below) in the generated nav — one placement for the whole
 # ecosystem rather than a per-repo choice (#354). These are the only tutorials
 # in the nav; the kit itself writes no tutorial page.
-const PACKAGE_TUTORIALS = Pair{String, String}[
-    "Adapting the model" => "getting-started/adapting-the-model.md",
-    "Case surveillance" => "getting-started/case-surveillance.md",
+const TUTORIALS = Pair{String, Any}[
+    "Changing the model" => "adapting-the-model.md",
 ]
 
 # Whole extra top-level nav groups the package owns (e.g. "Tools", "Guide",
@@ -202,10 +201,8 @@ const PACKAGE_TUTORIALS = Pair{String, String}[
 # hold: a single page path, or a nested vector of `"Title" => content` pairs.
 # Spliced in after "Benchmarks" and before "Development", in list order.
 const PACKAGE_SECTIONS = Pair{String, Any}[
-    "Development" => [
-        "LLM-assisted development process" => "components/llm-process.md",
-        "Model components" => "components/model-components.md",
-    ],
+    "Model options" => "components/model-components.md",
+    "How the first version was written" => "components/llm-process.md",
 ]
 
 # The one package-specific leaf in the managed "Development" group's fixed
@@ -221,4 +218,3 @@ const DEVELOPMENT_EXTEND_PAGE = nothing
 
 # An optional Getting-started FAQ page, listed right after Overview, e.g.
 # `"getting-started/faq.md"`. Leave `nothing` to omit it.
-const GETTING_STARTED_FAQ = nothing

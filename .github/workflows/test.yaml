@@ -44,9 +44,3 @@ jobs:
       os_pull_request: ''
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
-
-  downgrade-compat:
-    uses: EpiAware/.github/.github/workflows/downgrade.yml@2c7ce73459772f11dad46ac7f456e35f0d296faf
-    with:
-      julia_version: '1'
-    secrets: inherit  # pragma: allowlist secret

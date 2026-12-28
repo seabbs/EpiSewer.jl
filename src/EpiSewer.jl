@@ -22,37 +22,51 @@ module EpiSewer
 
 using CSV: CSV
 using ComposableRecurrences: Convolution, Recurrence, delay_lags, delay_masses
-using ComposableTimeSeries: HSGP, simulate
+using ComposableTimeSeries: Changepoints, ETS, HSGP, RandomWalk, Spline,
+    WhiteNoise, chain, simulate
 using DataFrames: DataFrame
-using Dates: Date
-using Distributions: Distributions, AbstractMvNormal, Distribution, Normal,
-    UnivariateDistribution, logpdf, mean, median, product_distribution, std,
-    truncated
+using Dates: Date, Day, dayofweek
+using Distributions: Distributions, AbstractMvNormal, Beta, Dirichlet,
+    Distribution, Gamma, GeneralizedPareto, Normal,
+    Uniform, UnivariateDistribution, cdf, logpdf, mean, median,
+    product_distribution, quantile, std, truncated
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS, TYPEDEF,
     TYPEDFIELDS, TYPEDSIGNATURES
 import DistributionsInference: estimated_rows, extra_logprior, parameter_rows,
     reconstruct_rows
 using FillArrays: Fill
 using KernelFunctions: Matern32Kernel
-using LogExpFunctions: log1pexp
-using PolymeraseChainReaction: detection, measured_concentration
-using ReproductionNumber: InfectionNoise, RenewalSeries
+using LogExpFunctions: log1pexp, logistic, logit
+using PolymeraseChainReaction: PolymeraseChainReaction, detection, digital_pcr,
+    digital_pcr_cv, measured_concentration
+using ReproductionNumber: GrowthRate, InfectionNoise, RenewalSeries,
+    growth_rate
+using Roots: find_zero
+using StaticArrays: SVector
 using Wastewater: calibrated_load, outlier_load, total_load
 
 # Standard docstring templates (kit convention).
 include("docstrings.jl")
 
 export sewer_data, sewer_assumptions, sewer_model
-public Part, Given, SewerModel, example_data, expected_series, loglik
-public seeding_prior
-public R_estimate_gp
-public seeding_estimate_rw
+public Part, Choice, Given, SewerModel, example_data, expected_series, loglik
+public seeding_prior, changepoint_timing
+public R_estimate_gp, R_estimate_ets, R_estimate_rw, R_estimate_splines
+public R_estimate_smooth_derivative, R_estimate_piecewise
+public R_estimate_changepoint_splines
+public seeding_estimate_rw, seeding_estimate_constant, seeding_estimate_growth
 public infection_noise_estimate, infection_noise_none
 public load_per_case_calibrate, load_variation_estimate, load_variation_none
 public outliers_estimate, outliers_none
-public noise_estimate, LOD_none, LOD_assume
+public sample_effects_estimate_matrix, sample_effects_estimate_weekday
+public sample_effects_none
+public concentrations_observe, concentrations_observe_partitions
+public noise_estimate, noise_estimate_constant_var, noise_estimate_dPCR
+public noise_estimate_dPCR_params
+public LOD_none, LOD_assume, LOD_estimate_dPCR
 
 include("data.jl")
+include("rows.jl")
 include("part.jl")
 include("infections.jl")
 include("shedding.jl")

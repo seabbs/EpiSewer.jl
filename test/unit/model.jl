@@ -14,8 +14,8 @@
     assumptions = sewer_assumptions(; delays..., load_per_case = 1.0e11)
     quiet = (;
         infection_noise = EpiSewer.infection_noise_none(),
-        load_variation = EpiSewer.load_variation_none,
-        outliers = EpiSewer.outliers_none,
+        load_variation = EpiSewer.load_variation_none(),
+        outliers = EpiSewer.outliers_none(),
     )
 end
 
@@ -78,9 +78,9 @@ end
     @test infections.prior === nothing
 
     settings = (;
-        R = days -> EpiSewer.R_estimate_gp(days; intercept = Normal(1, 0.1)),
-        load_variation = days -> EpiSewer.load_variation_estimate(
-            days; cv = truncated(Normal(1, 0.1); lower = 0)
+        R = EpiSewer.R_estimate_gp(intercept = Normal(1, 0.1)),
+        load_variation = EpiSewer.load_variation_estimate(
+            cv = truncated(Normal(1, 0.1); lower = 0)
         ),
         noise = EpiSewer.noise_estimate(cv = 0.3),
     )
@@ -122,13 +122,69 @@ end
 
 @testitem "zeros need a limit of detection" setup = [Series] begin
     zeros_in = sewer_data([0.0; concentration[2:end]], flow)
-    scored(noise) = begin
-        model = sewer_model(zeros_in, assumptions; quiet..., noise)
+    scored(LOD) = begin
+        model = sewer_model(zeros_in, assumptions; quiet..., LOD)
         EpiSewer.loglik(model)(model.values, zeros_in.samples)
     end
-    @test scored(EpiSewer.noise_estimate()) == -Inf
-    limit = EpiSewer.LOD_assume(100.0)
-    @test isfinite(scored(EpiSewer.noise_estimate(; limit)))
+    @test scored(EpiSewer.LOD_none()) == -Inf
+    @test isfinite(scored(EpiSewer.LOD_assume(100.0)))
+end
+
+@testitem "options say what they were made with" begin
+    using EpiSewer
+
+    walk = EpiSewer.R_estimate_rw(start = 1.0, sd = 0.1, sd_change = 0.0)
+    @test sprint(show, walk) == "R_estimate_rw(start = 1.0, sd = 0.1, " *
+        "sd_change = 0.0, sd_change_distance = 182)"
+    @test sprint(show, EpiSewer.outliers_none()) == "outliers_none()"
+end
+
+@testitem "the renewal equation waits for three detected samples" setup = [Series] begin
+    late = Union{Missing, Float64}[0, 0, missing, 0, 0, 0, missing]
+    late = [late; fill(300.0, 23)]
+    days(seeding) = length(
+        expected_series(
+            sewer_model(
+                sewer_data(late, flow), assumptions; quiet..., seeding,
+                LOD = EpiSewer.LOD_assume(100.0)
+            )
+        ).seeds
+    )
+    @test days(EpiSewer.seeding_estimate_rw()) == 7
+    @test days(EpiSewer.seeding_estimate_rw(extend = false)) == 3
+end
+
+@testitem "the piecewise prior spreads changes evenly" begin
+    using Distributions, EpiSewer, StableRNGs
+
+    first_window, others = EpiSewer.changepoint_timing(14, 7; strictness = 1)
+    # The first day by which half of a change has happened.
+    law = Dirichlet(first_window)
+    rng = StableRNG(1)
+    days = [findfirst(>=(0.5), cumsum(rand(rng, law))) for _ in 1:20_000]
+    @test all(day -> isapprox(mean(==(day), days), 1 / 14; atol = 0.01), 1:14)
+    @test others != first_window
+end
+
+@testitem "options that do not go together say so" setup = [Series] begin
+    counts = EpiSewer.concentrations_observe_partitions(fill(20_000, 20))
+    build(; choices...) = sewer_model(data, assumptions; choices...)
+    @test_throws "noise_estimate_dPCR()" build(concentrations = counts)
+    dPCR = EpiSewer.noise_estimate_dPCR()
+    @test_throws DimensionMismatch build(
+        noise = dPCR,
+        concentrations = EpiSewer.concentrations_observe_partitions([20_000])
+    )
+    @test_throws DimensionMismatch build(
+        sample_effects = EpiSewer.sample_effects_estimate_matrix(zeros(3, 1))
+    )
+    @test_throws "leave it out" build(
+        concentrations = EpiSewer.concentrations_observe(composite_window = 3)
+    )
+    @test_throws "too short" sewer_model(
+        sewer_data(concentration[1:5], flow[1:5]), assumptions;
+        R = EpiSewer.R_estimate_splines()
+    )
 end
 
 @testitem "the load of one person comes from cases" setup = [Series] begin

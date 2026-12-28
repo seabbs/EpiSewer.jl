@@ -11,10 +11,8 @@ using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
     AutoMooncakeForward
 using DifferentiationInterface: DifferentiationInterface
 import DifferentiationInterfaceTest as DIT
-using DistributionsInference: logdensity, to_logdensity
+using DistributionsInference: logdensity
 import ForwardDiff, ReverseDiff, Enzyme, Mooncake
-using EpiSewer: EpiSewer, sewer_assumptions, sewer_data, sewer_model
-using JSON: JSON
 
 export scenarios, backends, broken_scenario_names,
     backend_broken_scenarios, backend_skip_scenarios,
@@ -33,79 +31,65 @@ function _scenario(f, θ, contexts...; name, with_reference)
     return DIT.Scenario{:gradient, :out}(f, θ, contexts...; name, res1)
 end
 
-# The data, assumptions and parameter values saved with a density from
-# EpiSewer's Stan model.
-function _saved(name)
-    file = joinpath(@__DIR__, "..", "..", "stan", name * ".json")
-    saved = JSON.parsefile(file)
-    data = saved["data"]
-    numbers(x) = Float64[v for v in x]
-    concentration = Union{Missing, Float64}[
-        something(x, missing) for x in data["concentration"]
-    ]
-    assumptions = sewer_assumptions(;
-        generation_dist = numbers(data["generation_dist"]),
-        shedding_dist = numbers(data["shedding_dist"]),
-        incubation_dist = numbers(data["incubation_dist"]),
-        load_per_case = Float64(data["load_per_case"])
-    )
-    return sewer_data(concentration, numbers(data["flow"])), assumptions,
-        [numbers(p["x"]) for p in saved["points"]]
-end
+include("saved.jl")
 
 # The log density of a model, with the model held as data.
 struct Density{P} <: Function
     problem::P
+    # What each value is divided by: `sums * θ + ones`. The weights of each
+    # window of a changepoint are divided by their sum, as a finite difference
+    # in one of them would otherwise leave the range of their prior.
+    sums::Matrix{Float64}
+    ones::Vector{Float64}
 end
-(density::Density)(θ) = logdensity(density.problem, θ)
+(density::Density)(θ) =
+    logdensity(density.problem, θ ./ (density.sums * θ .+ density.ones))
 
-function _problem(name; choices...)
-    data, assumptions, points = _saved(name)
-    model = sewer_model(data, assumptions; choices...)
-    problem = to_logdensity(
-        model, data.samples; loglik = EpiSewer.loglik(model)
-    )
-    return problem, points
-end
-
-# Without a prior that depends on others, and with a limit of detection.
-function _simple()
-    problem, points = _problem(
-        "default"; infection_noise = EpiSewer.infection_noise_none(),
-        load_variation = EpiSewer.load_variation_none,
-        outliers = EpiSewer.outliers_none,
-        noise = EpiSewer.noise_estimate(; limit = EpiSewer.LOD_assume(100.0))
-    )
-    # The Gaussian processes, the seeding and the error, which come before and
-    # after the values of the choices left out.
-    θ = points[2]
-    return problem, [θ[1:46]; θ[212]]
+function Density(problem, model)
+    rows = parameter_rows(model)
+    n = sum(row -> length(row.value), rows)
+    sums, ones, at = zeros(n, n), fill(1.0, n), 1
+    for row in rows
+        if startswith(string(row.name), "R.delay")
+            window = at:(at + length(row.value) - 1)
+            sums[window, window] .= 1
+            ones[window] .= 0
+        end
+        at += length(row.value)
+    end
+    return Density(problem, sums, ones)
 end
 
 @doc raw"""
     scenarios(; with_reference = false, category = :marginal)
 
-The AD gradient scenarios. Each is a `DIT.Scenario{:gradient, :out}` whose
-`res1` carries a ForwardDiff reference when `with_reference = true`.
+The AD gradient scenarios, one for each option that is compared with EpiSewer's
+Stan model. Each is a `DIT.Scenario{:gradient, :out}` whose `res1` carries a
+ForwardDiff reference when `with_reference = true`.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     out = DIT.Scenario{:gradient, :out}[]
     category === :marginal || return out
-    default, points = _problem("default")
-    simple, θ = _simple()
-    push!(
-        out,
-        _scenario(
-            Density(default), points[2]; name = "default model", with_reference
-        ),
-        _scenario(
-            Density(simple), θ;
-            name = "infections without noise and a limit of detection",
-            with_reference
+    for name in keys(CHOICES)
+        (; model, problem, points) = saved(name)
+        push!(
+            out,
+            _scenario(
+                Density(problem, model), points[2].x;
+                name = string(name), with_reference
+            )
         )
-    )
+    end
     return out
 end
+
+@doc raw"""
+    benchmark_scenario_names()
+
+The options that the documentation times: the default, one that takes a
+recursion for the reproduction number, and one that counts partitions.
+"""
+benchmark_scenario_names() = ["default", "ets", "dPCR"]
 
 @doc raw"""
     replay_points()
@@ -113,15 +97,10 @@ end
 Where a compiled tape is replayed: parameter values must stay in range, so
 these are the other points saved with the densities.
 """
-function replay_points()
-    _, points = _problem("default")
-    _, θ = _simple()
-    return Dict(
-        "default model" => [points[1], points[4]],
-        "infections without noise and a limit of detection" =>
-            [[points[1][1:46]; points[1][212]], θ .* 1.01]
-    )
-end
+replay_points() = Dict(
+    string(name) => [p.x for p in saved(name).points[[1, 4]]]
+        for name in keys(CHOICES)
+)
 
 @doc raw"""
     backends()
