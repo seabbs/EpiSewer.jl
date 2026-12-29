@@ -13,13 +13,13 @@ Example (e) equals (a) to 13 digits.
 
 | Example | Lines of its own | Gradient, Enzyme | R in a short fit, every 20 days |
 |:--|--:|--:|:--|
-| (a) EpiSewer's default | 22 | 123 µs | 1.09, 0.98, 1.05, 1.13, 0.87, 0.90 |
-| (b) a random walk for R | 9 | 111 µs | 1.08, 0.99, 1.06, 1.12, 0.88, 0.90 |
+| (a) EpiSewer's default | 23, and 4 for `linked` | 123 µs | 1.09, 0.98, 1.05, 1.13, 0.87, 0.90 |
+| (b) a random walk for R | 8 | 111 µs | 1.08, 0.99, 1.06, 1.12, 0.88, 0.90 |
 | (c) with reported cases | 1, and 8 for `cases`, 10 for `joint` | 160 µs | 1.06, 0.97, 0.93, 1.14, 0.79, 0.89 |
 | (d) EpiNow2's infections | 15, and 8 for `exact_renewal` | 82 µs | 1.09, 0.97, 1.06, 1.12, 0.87, 0.88 |
 | (e) no Wren | 35 | not timed | the same model as (a) |
 
-They share 8 lines for infections (all but (d) and (e)), 13 for the sewer, 4 to join the two, 7 of small functions and 25 for the data.
+They share 8 lines for infections (all but (d) and (e)), 13 for the sewer, 4 to join the two, 6 of small functions and 25 for the data.
 EpiSewer.jl has 964 lines of code for (a), (b) and its other options.
 Its default model took 162 µs for the same data.
 The fits are one chain of 250 draws each.
@@ -35,16 +35,15 @@ Three things are simpler than in the packages they follow.
 
 | | Package | What I wanted to write | What it would remove |
 |--:|:--|:--|:--|
-| 1 | ComposableTimeSeries | `to_wren(link(smooth, around_1); ...)`: `link` refuses a function without an inverse, though a path that is only simulated does not need one | the `link` argument and line, and R would be a part by itself |
-| 2 | Wastewater | a load drawn from standard normals, such as `total_load.(people, cv, z)` | the softplus of a mean and a standard deviation |
+| 1 | ComposableTimeSeries | `to_wren(link(smooth, around_1); ...)`, where `smooth` is a sum of two curves: `link` takes any function, but refuses a sum | `linked`, which only the default R needs |
+| 2 | Wastewater | `total_load.(people, cv, z)`, which its main branch now has; it is closer to the exact gamma than EpiSewer's normal, so the example keeps EpiSewer's to match it | the softplus of a mean and a standard deviation |
 | 3 | ReparameterisedDistributions | `reparameterise.(NegativeBinomial; mean, overdispersion)` over a vector of means | `counts` |
 | 4 | ComposableRecurrences | `Convolution(delay)`, with the number of days worked out as `delay_lags` does | `operator` |
-| 5 | ComposableTimeSeries | `HSGP(kernel; n, shortest = 14)`, with the number of basis functions worked out | `basis` |
-| 6 | ReproductionNumber | a generation time as a distribution with nothing on day 0 | 4 lines; EpiSewer's rule, so it could be a stated difference |
-| 7 | ComposableRecurrences or ConvolvedDistributions | the longest total of several delays | the sum for `n` |
-| 8 | DistributionsInference | a fit of a `NamedTuple` of priors and one function of the values, which is ProjectProposals #25 | `logprior` here, and all of `rows.jl` in EpiSewer.jl |
+| 5 | ReproductionNumber | a generation time as a distribution with nothing on day 0 | 4 lines; EpiSewer's rule, so it could be a stated difference |
+| 6 | ComposableRecurrences or ConvolvedDistributions | the longest total of several delays | the sum for `n` |
+| 7 | DistributionsInference | a fit of a `NamedTuple` of priors and one function of the values, which is ProjectProposals #25 | `logprior` here, and all of `rows.jl` in EpiSewer.jl |
 
-Numbers 7 and part of (d) turn out to exist in ComposableRecurrences: `delay_lags((incubation, shedding)) - 1` is the days needed before the first sample, and `exponential_history` is the growth before the first day.
+Number 6 and part of (d) turn out to exist in ComposableRecurrences: `delay_lags((incubation, shedding)) - 1` is the days needed before the first sample, and `exponential_history` is the growth before the first day.
 The examples still write both out.
 
 Two more showed up while running it.
@@ -52,7 +51,7 @@ Two more showed up while running it.
 - Enzyme fails on a Wren model that takes its data as one `NamedTuple` of numbers and arrays, and sometimes corrupts memory, so the sewer's arguments are passed one by one, and repeated in each model that uses them.
   The fault is in Enzyme's own rule for `deepcopy`, and shows in ten lines without Wren, which copies the data for each gradient.
 - (e) can be evaluated, but not sampled as it is: that needs the values as one vector, on a scale without limits.
-  That is number 8 again.
+  That is number 7 again.
 
 ## EpiSewer's other options for R
 
@@ -101,17 +100,38 @@ The largest difference is 7e-10, on totals over all the samples.
 ## Infections from standard normals
 
 `standard_draws.jl` is (a) with the infections built forward from standard normals, and not estimated as 178 parameters that `RenewalSeries` scores.
-The noise is log-normal, so that the draw is exact.
-Both were fitted with that noise, with two chains of 500 draws:
+The noise is EpiSewer's own, a normal above 0, drawn exactly through its quantile.
+On 15 days the density of the drawn infections equals that of `RenewalSeries` to 8 digits, for this noise and for a log-normal one.
 
-| Infections | Gradient | Time | Effective sample size of R, lowest and typical | R-hat | Divergent |
-|:--|--:|--:|--:|--:|--:|
-| estimated, with `RenewalSeries` | 131 µs | 108 s | 49, 218 | 1.05 | 0 |
-| from standard normals | 123 µs | 275 s | 581, 1,245 | 1.01 | 6 |
+Both were fitted with two chains of 1,000 draws, one after the other with nothing else running, for three seeds:
+
+| Infections | Time | Effective draws of R, lowest | Typical | Lowest a second | Typical a second | R-hat, highest | Divergent |
+|:--|:--|:--|:--|:--|:--|:--|:--|
+| estimated, with `RenewalSeries` | 102, 114, 115 s | 349, 207, 64 | 632, 364, 300 | 3.4, 1.8, 0.6 | 6.2, 3.2, 2.6 | 1.02, 1.01, 1.03 | 0, 0, 0 |
+| from standard normals | 581, 490, 638 s | 1816, 1736, 1981 | 2244, 2207, 2576 | 3.1, 3.5, 3.1 | 3.9, 4.5, 4.0 | 1.00, 1.00, 1.01 | 0, 0, 2 |
 
 R is the same to 0.01.
-The second gives two to five times as many effective draws a second, on this one data set and one run of each.
-It is a loop over days written by hand, which ReproductionNumber could hold as another way to use `RenewalSeries`.
+From standard normals each draw is worth more, but takes about five times as long.
+A second of sampling gives about the same typical number of effective draws.
+The lowest number is steadier from seed to seed, and is higher in two of the three.
+This is one data set.
+
+## Against EpiSewer's Stan model
+
+This is the default model of EpiSewer.jl on the 80 days in `test/stan/default.json`, so the times are not comparable with those above.
+Both have their log Jacobian, and agree to 0.0002 at six points, up to a constant.
+Stan samples the steps of the first infections as multiples of their spread, and EpiSewer.jl samples the steps themselves, which is allowed for in that.
+
+| | One gradient, middle half | Time | Effective draws of R a second, lowest | Typical | Divergent |
+|:--|:--|:--|:--|:--|:--|
+| Stan | 320 µs, 301 to 352 | 46, 51, 49 s | 9.4, 13.8, 5.9 | 12, 21, 12 | 0, 0, 0 |
+| EpiSewer.jl, with Enzyme | 175 µs, 164 to 200 | 45, 45, 49 s | 15.4, 6.2, 10.9 | 25, 15, 19 | 1, 0, 4 |
+
+The gradients were taken in turns at the same points, and Stan's compiled function was called directly.
+Taking turns makes each slower than it is when it runs alone.
+Wren adds about 35 µs to ours.
+The fits are two chains of 900 steps of warm-up and 1,000 draws, for three seeds.
+The seeds differ more than the two models do, so for a whole fit they are about as fast as each other.
 
 ## Names
 

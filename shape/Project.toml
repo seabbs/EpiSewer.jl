@@ -35,7 +35,7 @@ LogDensityProblems = "6fdf6af0-433a-55f7-b3ed-c6c6e0b8df7c"
 [sources]
 CensoredDistributions = {rev = "ba8c290f9d9fdd039014a883c7abb2b2fa645cb5", url = "https://github.com/EpiAware/CensoredDistributions.jl"}
 ComposableRecurrences = {rev = "d158705b7b117b7d3247bbfafa20c2e432191fd2", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
-ComposableTimeSeries = {rev = "490022ac60df8ff0f95d94fdcd9576b21a9bac74", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
+ComposableTimeSeries = {rev = "20fbd4ee322a7e9956036357b63269304c237d2d", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
 DistributionsInference = {rev = "2bb0d5111a80fc185f170ba4b77166b2172af80e", url = "https://github.com/EpiAware/DistributionsInference.jl"}
 EpiSewer = {path = ".."}
 PolymeraseChainReaction = {rev = "0a9faa314d474441f6af3c9a59fdfefac621d3ab", url = "https://github.com/EpiAware/PolymeraseChainReaction.jl"}

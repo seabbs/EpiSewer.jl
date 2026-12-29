@@ -6,7 +6,8 @@
 # something; the number is that of the list in the README beside this file.
 
 using ComposableRecurrences: Convolution, Recurrence, delay_lags, delay_masses
-using ComposableTimeSeries: Differencing, HSGP, RandomWalk, add, chain, simulate
+using ComposableTimeSeries: Differencing, HSGP, RandomWalk, add, chain,
+    link, simulate
 using ReproductionNumber: GrowthRate, InfectionNoise, RenewalSeries, growth_rate
 using Wastewater: outlier_load, total_load
 using PolymeraseChainReaction: measured_concentration
@@ -18,9 +19,14 @@ using Wren: @iid, @observe, @track, @wren
 
 # --- Infections --------------------------------------------------------------
 
-@wren function noisy_renewal(rt, link, seeding, generation, noise)
+@wren function linked(part, f)                                        #! 1
+    path = inner ~ part                                               #! 1
+    return f.(path)                                                   #! 1
+end                                                                   #! 1
+
+@wren function noisy_renewal(rt, seeding, generation, noise)
     path = trend ~ rt
-    @track R = link.(path)                                            #! 1
+    @track R = path
     log_start = seeds ~ seeding
     start ~ product_distribution(noise.(exp.(log_start)))
     later ~ RenewalSeries(generation, R; history = start, noise)
@@ -87,7 +93,6 @@ counts(mean, overdispersion) = reparameterise(                        #! 3
     NegativeBinomial; mean, overdispersion, check_args = false
 )
 operator(delay) = Convolution(delay; lags = delay_lags(delay))        #! 4
-basis(n, shortest) = ceil(Int, 3.42 * 3.0 * (n - 1) / 2 / shortest)   #! 5
 
 # --- The Zurich example ------------------------------------------------------
 
@@ -110,15 +115,15 @@ plant = (
 )
 
 # Nobody infects others on the day they are infected, as in EpiSewer.
-masses = delay_masses(                                                #! 6
-    Gamma(0.694, 2.88) + 1, delay_lags(Gamma(0.694, 2.88) + 1)        #! 6
-)[2:end]                                                              #! 6
-generation = masses ./ sum(masses)                                    #! 6
+masses = delay_masses(                                                #! 5
+    Gamma(0.694, 2.88) + 1, delay_lags(Gamma(0.694, 2.88) + 1)        #! 5
+)[2:end]                                                              #! 5
+generation = masses ./ sum(masses)                                    #! 5
 
 # Infections start early enough to reach the first sample.
 G = length(generation)
-n = delay_lags(incubation) + delay_lags(shedding) - 2 +               #! 7
-    length(flow) - G                                                  #! 7
+n = delay_lags(incubation) + delay_lags(shedding) - 2 +               #! 6
+    length(flow) - G                                                  #! 6
 
 first_week = sampled[1]:(sampled[1] + 6)
 first_infections = 0.1 + mean(samples[sampled .∈ Ref(first_week)]) *
@@ -126,8 +131,8 @@ first_infections = 0.1 + mean(samples[sampled .∈ Ref(first_week)]) *
 
 # --- (a) EpiSewer's default model --------------------------------------------
 
-gp(shortest) =
-    HSGP(Matern32Kernel(); m = basis(n, shortest), n, c = 3.0)        #! 5
+gp(shortest) = HSGP(Matern32Kernel(); n, shortest, c = 3)
+around_1(x) = softplus(1 + x, 4)
 smooth = add(; slow = gp(70), fast = gp(14))
 smooth_priors = (;
     slow = (;
@@ -139,26 +144,26 @@ smooth_priors = (;
         β = Normal(),
     ),
 )
-smooth_R = to_wren(smooth; length = n, priors = smooth_priors)
+smooth_R = linked(                                                    #! 1
+    to_wren(smooth; length = n, priors = smooth_priors), around_1     #! 1
+)
 seeding = to_wren(
     RandomWalk(); length = G, priors = (; σ = positive(0.05, 0.025)),
     history = [Normal(log(first_infections), log(10) / 2)], centred = true
 )
 noise = InfectionNoise(; overdispersion = 0.1)
-around_1(x) = softplus(1 + x, 4)
-epidemic = noisy_renewal(smooth_R, around_1, seeding, generation, noise)
+epidemic = noisy_renewal(smooth_R, seeding, generation, noise)
 a = wastewater(samples, epidemic, plant...)
 
 # --- (b) A random walk for R -------------------------------------------------
 
 walk_R = to_wren(
-    RandomWalk(); length = n, priors = (; σ = positive(0, 0.025)),
-    history = [Normal(1, 0.8)]
+    link(RandomWalk(), x -> softplus(x, 4)); length = n,
+    priors = (; σ = positive(0, 0.025)), history = [Normal(1, 0.8)]
 )
 b = wastewater(
     samples,
-    noisy_renewal(walk_R, x -> softplus(x, 4), seeding, generation, noise),
-    plant...
+    noisy_renewal(walk_R, seeding, generation, noise), plant...
 )
 
 # --- (c) With reported cases -------------------------------------------------
@@ -187,8 +192,8 @@ d = wastewater(
 
 normals(k) = product_distribution(fill(Normal(), k))
 priors = (;
-    slow = (; smooth_priors.slow..., β = normals(basis(n, 70))),
-    fast = (; smooth_priors.fast..., β = normals(basis(n, 14))),
+    slow = (; smooth_priors.slow..., β = normals(gp(70).m)),
+    fast = (; smooth_priors.fast..., β = normals(gp(14).m)),
     log_start = Normal(log(first_infections), log(10) / 2),
     step_sd = positive(0.05, 0.025), z = normals(n + G),
     extra = product_distribution(
@@ -196,9 +201,9 @@ priors = (;
     ),
     cv = positive(0, 1),
 )
-logprior(prior::Distribution, θ) = logpdf(prior, θ)                   #! 8
-logprior(priors::NamedTuple, θ) =                                     #! 8
-    sum(logprior(priors[k], θ[k]) for k in keys(priors))              #! 8
+logprior(prior::Distribution, θ) = logpdf(prior, θ)                   #! 7
+logprior(priors::NamedTuple, θ) =                                     #! 7
+    sum(logprior(priors[k], θ[k]) for k in keys(priors))              #! 7
 
 function log_density(θ, y)
     sampled, ill, shed, per_person, usual = plant
@@ -215,7 +220,7 @@ function log_density(θ, y)
     laws = measured_concentration.(
         concentration[sampled], θ.cv; check_args = false
     )
-    return logprior(priors, θ) +                                      #! 8
+    return logprior(priors, θ) +                                      #! 7
         sum(logpdf.(Normal(0, θ.step_sd), θ.steps)) +
         sum(logpdf.(noise.(exp.(log_start)), start)) +
         logpdf(RenewalSeries(generation, R; history = start, noise), later) +
