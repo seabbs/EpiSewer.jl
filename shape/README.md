@@ -49,7 +49,8 @@ The examples still write both out.
 
 Two more showed up while running it.
 
-- Enzyme fails on a Wren model that takes its data as one `NamedTuple`, and sometimes corrupts memory, so the sewer's arguments are passed one by one, and repeated in each model that uses them.
+- Enzyme fails on a Wren model that takes its data as one `NamedTuple` of numbers and arrays, and sometimes corrupts memory, so the sewer's arguments are passed one by one, and repeated in each model that uses them.
+  The fault is in Enzyme's own rule for `deepcopy`, and shows in ten lines without Wren, which copies the data for each gradient.
 - (e) can be evaluated, but not sampled as it is: that needs the values as one vector, on a scale without limits.
   That is number 8 again.
 
@@ -74,11 +75,28 @@ What is still EpiSewer's own is where the knots go, which the check gives as num
 - the slow curve holds still over the last days;
 - the last coefficient of a changing trend is 2/3 of a step ahead.
 
-Two small options would help in ComposableTimeSeries.
+`RandomWalk` takes one step size.
+A walk whose step size changes from day to day is `chain(WhiteNoise(), Differencing(1))`, which takes a vector of them.
 
-- `Spline` refuses a knot at the first step when there is one before it, and more than one after the last step.
-  `two_curves` runs the curve for five more days and cuts it.
-- `RandomWalk` takes one step size, so a changing one needs `chain(WhiteNoise(), Differencing(1))`, which takes a vector.
+One small option would help in ComposableTimeSeries: `Spline` refuses a knot at the first step when there is one before it, and more than one after the last step.
+`two_curves` runs the curve for five more days and cuts it.
+
+## EpiSewer's other options for the laboratory
+
+`observations.jl` has nine more options as functions of the laws in PolymeraseChainReaction, in 35 lines of code.
+`check_observations.jl` compares the log likelihood of each with EpiSewer.jl at the saved points.
+The largest difference is 7e-10, on totals over all the samples.
+
+| Option | Made of |
+|:--|:--|
+| a limit of detection | `detection` inside `measured_concentration` |
+| weekday effects | one line, with a limit of detection |
+| truncated normal error | `truncated(Normal(...))` |
+| constant variance | `measured_concentration` with a `cv` for each sample |
+| replicates | one line for the error that they share |
+| composite samples | `Convolution` with equal weights |
+| digital PCR counts, with the same or known partitions | `digital_pcr` |
+| digital PCR with its settings estimated | `digital_pcr_cv` and `detection`, and 14 lines for the lost partitions |
 
 ## Infections from standard normals
 
@@ -119,5 +137,4 @@ What is EpiSewer's is its choice of parts and its priors.
 - EpiSewer's defaults and priors could be a second tutorial, with the comparison with Stan as its test.
 - A package is worth keeping if people should find the R package's names, or for the options that these examples leave out.
 
-The examples do not try digital PCR noise and limits of detection, weekday effects, replicates or composite samples.
-Digital PCR and the limits are already functions in PolymeraseChainReaction.
+All of its options for R and for the laboratory have now been written this way and give the same numbers.
