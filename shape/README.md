@@ -44,14 +44,56 @@ Three things are simpler than in the packages they follow.
 | 7 | ComposableRecurrences or ConvolvedDistributions | the longest total of several delays | the sum for `n` |
 | 8 | DistributionsInference | a fit of a `NamedTuple` of priors and one function of the values, which is ProjectProposals #25 | `logprior` here, and all of `rows.jl` in EpiSewer.jl |
 
-Three more showed up while running it.
+Numbers 7 and part of (d) turn out to exist in ComposableRecurrences: `delay_lags((incubation, shedding)) - 1` is the days needed before the first sample, and `exponential_history` is the growth before the first day.
+The examples still write both out.
 
-- Enzyme fails on a Wren model that takes its data as one `NamedTuple`, so the sewer's arguments are passed one by one, and repeated in each model that uses them.
-  It also crashed Julia while `median(flow)` was worked out inside such a model.
+Two more showed up while running it.
+
+- Enzyme fails on a Wren model that takes its data as one `NamedTuple`, and sometimes corrupts memory, so the sewer's arguments are passed one by one, and repeated in each model that uses them.
 - (e) can be evaluated, but not sampled as it is: that needs the values as one vector, on a scale without limits.
   That is number 8 again.
-- `exact_renewal` writes out the growth before the first day by hand.
-  ReproductionNumber gives the rate but not the series.
+
+## EpiSewer's other options for R
+
+`curves.jl` has the paths of the other six options as plain functions of our blocks, in about 60 lines.
+The same part of EpiSewer.jl, with its priors and the Gaussian process, is 269 lines.
+`check_curves.jl` compares them at a saved point, and all six agree to rounding, so they match Stan as well.
+
+| Option | Made of | Hand-written code it replaces |
+|:--|:--|:--|
+| `R_estimate_rw` | `WhiteNoise`, `Differencing`, and `Spline(degree = 1)` for the changing step size | `_step_sds`, `_ramp` |
+| `R_estimate_ets` | `ETS` | the same |
+| `R_estimate_smooth_derivative` | `Spline` | `CubicSpline` |
+| `R_estimate_piecewise` | `Changepoints` | none |
+| `R_estimate_changepoint_splines` | `Changepoints` and `Spline` | `CubicSpline` |
+| `R_estimate_splines` | two `Spline`s | `CubicSpline`, `_coefficient_days`, `reach` |
+
+What is still EpiSewer's own is where the knots go, which the check gives as numbers, and three habits:
+
+- the step of a coefficient adds up the variance of the days between its knots;
+- the slow curve holds still over the last days;
+- the last coefficient of a changing trend is 2/3 of a step ahead.
+
+Two small options would help in ComposableTimeSeries.
+
+- `Spline` refuses a knot at the first step when there is one before it, and more than one after the last step.
+  `two_curves` runs the curve for five more days and cuts it.
+- `RandomWalk` takes one step size, so a changing one needs `chain(WhiteNoise(), Differencing(1))`, which takes a vector.
+
+## Infections from standard normals
+
+`standard_draws.jl` is (a) with the infections built forward from standard normals, and not estimated as 178 parameters that `RenewalSeries` scores.
+The noise is log-normal, so that the draw is exact.
+Both were fitted with that noise, with two chains of 500 draws:
+
+| Infections | Gradient | Time | Effective sample size of R, lowest and typical | R-hat | Divergent |
+|:--|--:|--:|--:|--:|--:|
+| estimated, with `RenewalSeries` | 131 µs | 108 s | 49, 218 | 1.05 | 0 |
+| from standard normals | 123 µs | 275 s | 581, 1,245 | 1.01 | 6 |
+
+R is the same to 0.01.
+The second gives two to five times as many effective draws a second, on this one data set and one run of each.
+It is a loop over days written by hand, which ReproductionNumber could hold as another way to use `RenewalSeries`.
 
 ## Names
 
@@ -77,6 +119,5 @@ What is EpiSewer's is its choice of parts and its priors.
 - EpiSewer's defaults and priors could be a second tutorial, with the comparison with Stan as its test.
 - A package is worth keeping if people should find the R package's names, or for the options that these examples leave out.
 
-The examples do not try the other options: digital PCR noise and limits of detection, weekday effects, replicates, composite samples, splines and changepoints.
+The examples do not try digital PCR noise and limits of detection, weekday effects, replicates or composite samples.
 Digital PCR and the limits are already functions in PolymeraseChainReaction.
-The splines and the slowly changing step size are where EpiSewer.jl has most code by hand, and I have not shown that our blocks can replace it.
