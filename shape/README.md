@@ -15,11 +15,11 @@ Example (e) equals (a) to 13 digits.
 |:--|--:|--:|:--|
 | (a) EpiSewer's default | 22 | 123 µs | 1.09, 0.98, 1.05, 1.13, 0.87, 0.90 |
 | (b) a random walk for R | 9 | 111 µs | 1.08, 0.99, 1.06, 1.12, 0.88, 0.90 |
-| (c) with reported cases | 1, and 12 for `cases`, 10 for `joint` | 160 µs | 1.06, 0.97, 0.93, 1.14, 0.79, 0.89 |
+| (c) with reported cases | 1, and 8 for `cases`, 10 for `joint` | 160 µs | 1.06, 0.97, 0.93, 1.14, 0.79, 0.89 |
 | (d) EpiNow2's infections | 15, and 8 for `exact_renewal` | 82 µs | 1.09, 0.97, 1.06, 1.12, 0.87, 0.88 |
 | (e) no Wren | 35 | not timed | the same model as (a) |
 
-They share 9 lines for infections, 13 for the sewer, 4 to join the two, 7 of small functions and 25 for the data.
+They share 8 lines for infections (all but (d) and (e)), 13 for the sewer, 4 to join the two, 7 of small functions and 25 for the data.
 EpiSewer.jl has 964 lines of code for (a), (b) and its other options.
 Its default model took 162 µs for the same data.
 The fits are one chain of 250 draws each.
