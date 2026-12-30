@@ -1,5 +1,5 @@
 @doc raw"""
-Estimate transmission from pathogen concentrations in wastewater.
+Estimate how fast a pathogen spreads from its concentration in wastewater.
 
 A Julia version of the [EpiSewer](https://github.com/adrian-lison/EpiSewer) R
 package by Adrian Lison and colleagues (Lison et al., 2026,

@@ -30,18 +30,20 @@
 pages = [
     "Home" => "index.md",
     "Tutorials" => [
-        "Overview" => "getting-started/index.md",
-        "Changing the model" => "getting-started/adapting-the-model.md",
+        "Overview" => "tutorials/index.md",
+        "Changing the model" => "tutorials/adapting-the-model.md",
+    ],
+    "Explanation" => [
+        "How the first version was written" => "explanation/llm-process.md",
     ],
     "Reference" => [
         "Public API" => "lib/public.md",
         "Internal API" => "lib/internals.md",
+        "Model options" => "reference/model-options.md",
     ],
     "Benchmarks" => [
         "AD comparison" => "benchmarks/ad-comparison.md",
     ],
-    "Model options" => "components/model-components.md",
-    "How the first version was written" => "components/llm-process.md",
     "Development" => [
         "Overview" => "developer/index.md",
         "Contributing" => "developer/contributing.md",

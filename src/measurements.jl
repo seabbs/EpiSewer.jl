@@ -20,7 +20,7 @@ concentrations_observe(composite_window = 3)
 function concentrations_observe(; composite_window = 1)
     return Choice(:concentrations_observe; composite_window) do series
         composite_window == 1 && return Part((θ, x) -> x, (;))
-        first(series.data.days) >= composite_window || throw(
+        minimum(series.data.days) >= composite_window || throw(
             ArgumentError(
                 "the first sample is mixed from days before the series " *
                     "starts; leave it out"
@@ -345,6 +345,9 @@ _dPCR_cv(x, cv, partitions, volume) =
 
 Take a concentration of 0 as an error, and not as a sample below the limit.
 
+A sample of 0 then scores `-Inf`, unless the noise allows an exact 0, as a
+normal and `noise_estimate_dPCR` do.
+
 # Examples
 
 ```jldoctest
@@ -363,6 +366,8 @@ Report 0 for samples in which nothing was detected.
 
 This is `detection` from PolymeraseChainReaction, where a sample at the `limit`
 is detected with the given `probability`.
+It does not go with [`noise_estimate_dPCR`](@ref EpiSewer.noise_estimate_dPCR),
+which works out from the partitions how often nothing is detected.
 
 # Arguments
 
@@ -394,6 +399,9 @@ end
 
 Report 0 for samples in which digital PCR found no positive partition, with the
 partitions that the `noise` step estimates.
+The noise has to be
+[`noise_estimate_dPCR_params`](@ref EpiSewer.noise_estimate_dPCR_params) or
+[`noise_estimate_dPCR`](@ref EpiSewer.noise_estimate_dPCR).
 
 # Examples
 
@@ -421,8 +429,16 @@ function _total_logpdf(laws, samples)
 end
 function _score(measured::Measured{<:Family}, rate, samples)
     laws = _laws(measured.family, measured.expected, measured.cv, rate)
-    return _total_logpdf(laws, samples)
+    total = _total_logpdf(laws, samples)
+    impossible = _above_zero(measured.family, rate) && any(iszero, samples)
+    return impossible ? oftype(total, -Inf) : total
 end
+# Whether the law gives an exact 0 no probability. The density there can still
+# be infinite, as that of a gamma with a `cv` above 1 is.
+_above_zero(::Family, rate) = false
+_above_zero(::Family, ::Nothing) = true
+_above_zero(::Family{Normal}, ::Nothing) = false
+_above_zero(::Family{:truncated_normal}, ::Nothing) = false
 # Partitions have their own zeros.
 function _score(measured::Measured{Counts}, rate, samples)
     (; positive, partitions) = measured.family

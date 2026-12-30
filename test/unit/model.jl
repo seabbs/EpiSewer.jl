@@ -126,6 +126,68 @@ end
     @test isfinite(scored(EpiSewer.LOD_assume(100.0)))
 end
 
+@testitem "a sample of 0 is impossible without a limit" setup = [Series] begin
+    zeros_in = sewer_data([0.0; concentration[2:end]], flow)
+    scored(noise) = begin
+        model = sewer_model(zeros_in, assumptions; quiet..., noise)
+        EpiSewer.default_loglik(model)(model.values, zeros_in.samples)
+    end
+    # The gamma has an infinite density at 0 when its `cv` is above 1.
+    @testset for cv in (0.5, 1.0, 2.0)
+        @test scored(EpiSewer.noise_estimate(; cv)) == -Inf
+        @test scored(EpiSewer.noise_estimate_constant_var(; cv)) == -Inf
+    end
+    # These allow an exact 0.
+    @testset for distribution in (Normal, :truncated_normal)
+        noise = EpiSewer.noise_estimate(; distribution, cv = 0.5)
+        @test isfinite(scored(noise))
+    end
+end
+
+@testitem "options that would be ignored are refused" setup = [Series] begin
+    counts = [ismissing(x) ? missing : 200 for x in concentration]
+    taken = sewer_data(counts, flow)
+    partitions = EpiSewer.concentrations_observe_partitions(
+        fill(27_000, length(taken.samples))
+    )
+    build(data; options...) = sewer_model(data, assumptions; options...)
+    @testset for noise in (
+            EpiSewer.noise_estimate(), EpiSewer.noise_estimate_dPCR_params(),
+        )
+        @test_throws "partitions need" build(
+            taken; concentrations = partitions, noise
+        )
+    end
+    dPCR = EpiSewer.noise_estimate_dPCR()
+    @test build(taken; concentrations = partitions, noise = dPCR) isa
+        EpiSewer.SewerModel
+
+    @test_throws "LOD_assume has no effect" build(
+        data; noise = dPCR, LOD = EpiSewer.LOD_assume(100.0)
+    )
+    LOD = EpiSewer.LOD_estimate_dPCR()
+    @testset for noise in (
+            EpiSewer.noise_estimate(), EpiSewer.noise_estimate_constant_var(),
+        )
+        @test_throws "LOD_estimate_dPCR needs" build(data; noise, LOD)
+    end
+    @testset for noise in (dPCR, EpiSewer.noise_estimate_dPCR_params())
+        @test build(data; noise, LOD) isa EpiSewer.SewerModel
+    end
+end
+
+@testitem "no replicate is mixed from before the series" setup = [Series] begin
+    late = [missing; missing; collect(concentration)[3:end]]
+    concentrations = EpiSewer.concentrations_observe(composite_window = 3)
+    # The second replicate has a sample on day 1 and the first does not.
+    @test_throws "leave it out" sewer_model(
+        sewer_data([late concentration], flow), assumptions; concentrations
+    )
+    @test sewer_model(
+        sewer_data([late late], flow), assumptions; concentrations
+    ) isa EpiSewer.SewerModel
+end
+
 @testitem "options say what they were made with" begin
     using EpiSewer
 

@@ -54,8 +54,7 @@ load_variation_none() = Choice(
 
 Work out the load of one person from the samples and case counts.
 
-This is `calibrated_load` from Wastewater, which takes the keywords, such as
-`ascertainment`.
+This is `calibrated_load` from Wastewater.
 EpiSewer rounds the result to two significant figures, as
 `round(load; sigdigits = 2)` does.
 
@@ -63,6 +62,10 @@ EpiSewer rounds the result to two significant figures, as
 
 - `data`: from [`sewer_data`](@ref).
 - `cases`: the reported cases on every day of the series.
+
+# Keyword Arguments
+
+- `keywords`: those of `calibrated_load`, such as `ascertainment` and `lags`.
 
 # Examples
 

@@ -1,0 +1,14 @@
+<!-- EpiSewer.jl favicon: a sewer pipe seen end-on, with an epidemic curve as
+     the surface of the water, drawn for 16 to 48 px.
+     Regenerate favicon.ico after editing:
+       for s in 16 32 48; do convert -background none -density 384 favicon.svg -resize ${s}x${s} $s.png; done
+       convert 16.png 32.png 48.png favicon.ico && rm 16.png 32.png 48.png -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="EpiSewer.jl favicon">
+  <title>EpiSewer.jl favicon</title>
+  <clipPath id="pipe"><circle cx="16" cy="16" r="13"/></clipPath>
+  <g clip-path="url(#pipe)">
+    <path d="M 2,23 C 9,23 10,9 15,9 C 20,9 21,21 30,21 V 32 H 2 Z" fill="#0ea5e9" opacity="0.45"/>
+    <path d="M 2,23 C 9,23 10,9 15,9 C 20,9 21,21 30,21" fill="none" stroke="#db2777" stroke-width="3.5"/>
+  </g>
+  <circle cx="16" cy="16" r="13.5" fill="none" stroke="#64748b" stroke-width="3.5"/>
+</svg>

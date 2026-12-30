@@ -44,7 +44,7 @@ const QA_CONFIG = (
 
     # The record of how the first version was written quotes its prompts, so its
     # wording is left as it was.
-    docs = (; ignore = ["docs/src/components/llm-process.md"]),
+    docs = (; ignore = ["docs/src/explanation/llm-process.md"]),
 
     # Package extensions to ambiguity-check. Each entry:
     #   (; name = :MyPkgSomeTriggerExt,

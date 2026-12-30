@@ -18,7 +18,7 @@ const HEAVY_TUTORIALS = String[]
 
 # Where tutorial `.jl` sources and rendered `.md` pages live, relative to
 # `docs/src`.
-const TUTORIALS_SUBDIR = "getting-started"
+const TUTORIALS_SUBDIR = "tutorials"
 
 # Fast-build stubs (`--skip-notebooks`): `"file.md" => "# Heading"` pairs.
 # Preserve the tutorial's `@id` in the heading (e.g. `"# [Title](@id
@@ -119,7 +119,7 @@ const LINKCHECK_IGNORE = Regex[
 # home page the same link becomes an in-site cross-reference, which resolves
 # whether or not the site is published yet.
 const INDEX_REWRITES = Pair{String, String}[
-    "https://samabbott.co.uk/EpiSewer.jl/stable/components/model-components" =>
+    "https://samabbott.co.uk/EpiSewer.jl/stable/reference/model-options" =>
         "@ref model-components",
 ]
 
@@ -195,14 +195,14 @@ const TUTORIALS = Pair{String, Any}[
     "Changing the model" => "adapting-the-model.md",
 ]
 
-# Whole extra top-level nav groups the package owns (e.g. "Tools", "Guide",
-# a developer reference distinct from the Development skeleton below), as
-# `"Title" => content` pairs where `content` is anything a nav entry may
-# hold: a single page path, or a nested vector of `"Title" => content` pairs.
-# Spliced in after "Benchmarks" and before "Development", in list order.
-const PACKAGE_SECTIONS = Pair{String, Any}[
-    "Model options" => "components/model-components.md",
-    "How the first version was written" => "components/llm-process.md",
+# Reference pages after the generated API pages, under `docs/src/reference/`.
+const REFERENCE = Pair{String, Any}[
+    "Model options" => "model-options.md",
+]
+
+# Explanation: concept pages, under `docs/src/explanation/`.
+const EXPLANATION = Pair{String, Any}[
+    "How the first version was written" => "llm-process.md",
 ]
 
 # The one package-specific leaf in the managed "Development" group's fixed
@@ -217,4 +217,4 @@ const PACKAGE_SECTIONS = Pair{String, Any}[
 const DEVELOPMENT_EXTEND_PAGE = nothing
 
 # An optional Getting-started FAQ page, listed right after Overview, e.g.
-# `"getting-started/faq.md"`. Leave `nothing` to omit it.
+# `"tutorials/faq.md"`. Leave `nothing` to omit it.

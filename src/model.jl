@@ -282,10 +282,7 @@ function _series(data, assumptions, choices)
     # EpiSewer sums with rounding error, so 90% itself counts as more.
     late(shares) = findfirst(>(0.9 - 1.0e-9), cumsum(shares) ./ sum(shares))
     total = get(choices.concentrations.settings, :total_partitions, nothing)
-    total === nothing || haskey(choices.noise.settings, :volume_scaled) ||
-        throw(
-        ArgumentError("partitions need `noise = noise_estimate_dPCR()`")
-    )
+    _check_noise(choices.noise, choices.LOD, total)
     total === nothing || length(total) == length(data.samples) || throw(
         DimensionMismatch(
             "total_partitions needs one number for each of the " *
@@ -300,6 +297,31 @@ function _series(data, assumptions, choices)
         assumptions, total_partitions = total,
         sample = indexin(data.days, unique(data.days)),
     )
+end
+
+# Refuse the pairs of options in which one would be ignored.
+function _check_noise(noise, LOD, total)
+    params = noise.name === :noise_estimate_dPCR_params
+    total === nothing ||
+        (haskey(noise.settings, :volume_scaled) && !params) || throw(
+        ArgumentError("partitions need `noise = noise_estimate_dPCR()`")
+    )
+    LOD.name === :LOD_assume && noise.name === :noise_estimate_dPCR && throw(
+        ArgumentError(
+            "noise_estimate_dPCR works out from the partitions how often " *
+                "nothing is detected, so LOD_assume has no effect; use " *
+                "`LOD = LOD_estimate_dPCR()`"
+        )
+    )
+    plain = noise.name in (:noise_estimate, :noise_estimate_constant_var)
+    LOD.name === :LOD_estimate_dPCR && plain && throw(
+        ArgumentError(
+            "LOD_estimate_dPCR needs the partitions, which $(noise.name) " *
+                "does not have; use `noise = noise_estimate_dPCR_params()`, " *
+                "or `LOD = LOD_assume(limit)`"
+        )
+    )
+    return nothing
 end
 
 # The first sampled day from which three samples in a row are detected.
@@ -342,6 +364,10 @@ them.
 All end on the last day.
 The first three start before the first sample, as infections then still reach
 the sewer.
+
+With `infection_noise_estimate`, the default, infections are parameters.
+Before a fit they start at the same number on every day, whatever `R` and the
+seeding are, so the load and the concentration do not follow `R` either.
 
 # Arguments
 
