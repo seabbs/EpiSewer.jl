@@ -146,10 +146,11 @@ function _case_days_before(choice, data)
 end
 
 _score_cases(::Nothing, values, observed) = false
-_score_cases(expected, values, observed::NamedTuple) = _cases_logpdf(
-    expected[observed.case_days], values.overdispersion, observed.cases
-)
-_score_cases(expected, values, observed) = throw(
+function _score_cases(expected::AbstractVector, values, observed::NamedTuple)
+    (; cases, case_days) = observed
+    return _cases_logpdf(expected[case_days], values.overdispersion, cases)
+end
+_score_cases(expected::AbstractVector, values, observed) = throw(
     ArgumentError(
         "this model has cases, so fit it to all of the data, as in " *
             "`to_wren(model, data)`"

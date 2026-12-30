@@ -108,7 +108,18 @@ draw(
 ```
 
 Counts come almost every day and samples twice a week, so the counts say more about the last days, once they have been reported.
-These counts are already averaged over a week, so they vary less than daily reports would.
+
+The bands miss points in two ways, and both say something about the model:
+
+- Counts on Sundays are about half of those on Mondays.
+  The model has no weekday here, so it takes this as random error.
+  The next section shows how to add one.
+- The load for each reported case rises more than fourfold from January to April, and the model has one ascertainment for the whole time.
+  The expected concentrations are therefore too high in January and too low in April.
+  Fewer infections being reported would do this, but the fit cannot say whether that is the reason.
+
+When two series disagree like this, the reproduction number is a compromise between them, and its band does not show the disagreement.
+Fit each series alone as well, and compare.
 
 ## Fewer reports at weekends
 

@@ -166,9 +166,10 @@ function saved_cases(; by_date)
         )
     )
     alone = saved(:default)
-    infections = length(model.values.infections)
+    # The infections come last.
+    n = length(alone.points[1].x) - length(model.values.infections)
     xs = map(alone.points, (0.3, 0.4, 0.5, 0.6)) do (; x), ascertainment
-        [x[1:(end - infections)]; ascertainment; 0.1; x[(end - infections + 1):end]]
+        [x[1:n]; ascertainment; 0.1; x[(n + 1):end]]
     end
     return (; model, problem = to_logdensity(model, given), xs)
 end
