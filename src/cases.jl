@@ -1,3 +1,39 @@
+# --- The model of reported cases ---------------------------------------------
+#
+# These two know nothing of `sewer_model` or its options, which only call them.
+
+# The cases expected on each day, from the infections whose incubation period
+# ends on each day. The first `lead` days come before the first count.
+_expected_cases(ill, report, ascertainment; lead) =
+    ascertainment .* report(ill; start = lead + 1)
+
+# The log density of counts with variance `mean + overdispersion * mean^2`.
+function _cases_logpdf(expected, overdispersion, counts)
+    laws = map(expected) do mean
+        reparameterise(
+            NegativeBinomial; mean, overdispersion, check_args = false
+        )
+    end
+    return _total_logpdf(laws, counts)
+end
+
+# The delay as a convolution, the same on every date or a column for each.
+_reports(chances::AbstractVector) = Convolution(chances)
+_reports(chances::AbstractMatrix) = Convolution(TimeVarying(chances, Primary()))
+
+function _reporting(delay)
+    chances = delay isa AbstractMatrix ? delay : _daily(delay)
+    all(>=(0), chances) && all(<=(1 + 1.0e-6), sum(chances; dims = 1)) || throw(
+        ArgumentError(
+            "the delay must hold the chance of each number of days, 0 or " *
+                "more and adding up to 1 at most"
+        )
+    )
+    return chances
+end
+
+# --- The options -------------------------------------------------------------
+
 @doc raw"""
     cases_observe(delay; ascertainment, overdispersion)
 
@@ -68,8 +104,10 @@ function cases_observe(
         report = _reports(chances)
         # Of everyone whose incubation period has ended, the last `dates` days.
         return Part((; ascertainment, overdispersion)) do θ, ill
-            θ.ascertainment .*
-                report(ill[(end - dates + 1):end]; start = before + 1)
+            _expected_cases(
+                ill[(end - dates + 1):end], report, θ.ascertainment;
+                lead = before
+            )
         end
     end
 end
@@ -99,20 +137,6 @@ cases_none() = Choice(:cases_none) do series
     return Part(Returns(nothing), (;))
 end
 
-_reports(chances::AbstractVector) = Convolution(chances)
-_reports(chances::AbstractMatrix) = Convolution(TimeVarying(chances, Primary()))
-
-function _reporting(delay)
-    chances = delay isa AbstractMatrix ? delay : _daily(delay)
-    all(>=(0), chances) && all(<=(1 + 1.0e-6), sum(chances; dims = 1)) || throw(
-        ArgumentError(
-            "the delay must hold the chance of each number of days, 0 or " *
-                "more and adding up to 1 at most"
-        )
-    )
-    return chances
-end
-
 # The days before the samples start that the cases need infections for, past
 # the incubation period.
 function _case_days_before(choice, data)
@@ -121,14 +145,10 @@ function _case_days_before(choice, data)
         size(choice.settings.delay, 1) - 1
 end
 
-_case_laws(expected, overdispersion) = map(expected) do mean
-    reparameterise(NegativeBinomial; mean, overdispersion, check_args = false)
-end
 _score_cases(::Nothing, values, observed) = false
-function _score_cases(expected, values, observed::NamedTuple)
-    laws = _case_laws(expected[observed.case_days], values.overdispersion)
-    return _total_logpdf(laws, observed.cases)
-end
+_score_cases(expected, values, observed::NamedTuple) = _cases_logpdf(
+    expected[observed.case_days], values.overdispersion, observed.cases
+)
 _score_cases(expected, values, observed) = throw(
     ArgumentError(
         "this model has cases, so fit it to all of the data, as in " *

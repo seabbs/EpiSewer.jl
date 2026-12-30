@@ -9,6 +9,7 @@ module ADFixtures
 
 using ADTypes: AutoForwardDiff, AutoReverseDiff, AutoEnzyme, AutoMooncake,
     AutoMooncakeForward
+using ComposableRecurrences: Convolution
 using DifferentiationInterface: DifferentiationInterface
 import DifferentiationInterfaceTest as DIT
 using DistributionsInference: logdensity
@@ -67,8 +68,9 @@ end
     scenarios(; with_reference = false, category = :marginal)
 
 The AD gradient scenarios, one for each option that is compared with EpiSewer's
-Stan model, and two with reported cases. Each is a `DIT.Scenario{:gradient, :out}` whose `res1` carries a
-ForwardDiff reference when `with_reference = true`.
+Stan model, two with reported cases, and one of the cases alone.
+Each is a `DIT.Scenario{:gradient, :out}` whose `res1` carries a ForwardDiff
+reference when `with_reference = true`.
 """
 function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
     out = DIT.Scenario{:gradient, :out}[]
@@ -89,8 +91,27 @@ function scenarios(; with_reference::Bool = false, category::Symbol = :marginal)
             out, _scenario(Density(problem, model), xs[2]; name, with_reference)
         )
     end
+    push!(
+        out, _scenario(
+            _cases_alone, CASES_ALONE[1]; name = "cases_alone", with_reference
+        )
+    )
     return out
 end
+
+# Reported cases with no wastewater model: the log ascertainment, the log
+# overdispersion and the log infections.
+function _cases_alone(θ)
+    delay = Convolution([0.2, 0.5, 0.3])
+    expected = EpiSewer._expected_cases(
+        exp.(θ[3:end]), delay, exp(θ[1]); lead = 2
+    )
+    return EpiSewer._cases_logpdf(expected, exp(θ[2]), [30, 42, 0, 61, 75])
+end
+const CASES_ALONE = [
+    [log(share); log(0.1); [log(80.0 + 10t) for t in 1:7]]
+        for share in (0.3, 0.5, 0.7)
+]
 const CASES = ("cases" => false, "cases_by_date" => true)
 
 @doc raw"""
@@ -116,6 +137,7 @@ function replay_points()
     for (name, by_date) in CASES
         points[name] = saved_cases(; by_date).xs[[1, 4]]
     end
+    points["cases_alone"] = CASES_ALONE[2:3]
     return points
 end
 

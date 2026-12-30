@@ -28,9 +28,9 @@ using ComposableTimeSeries: Changepoints, ETS, HSGP, RandomWalk, Spline,
 using DataFrames: DataFrame
 using Dates: Date, Day, dayofweek
 using Distributions: Distributions, AbstractMvNormal, Beta, Dirichlet,
-    Distribution, Gamma, GeneralizedPareto,
-    NegativeBinomial, Normal, Uniform, UnivariateDistribution, cdf, logpdf, mean, median,
-    product_distribution, quantile, std, truncated
+    Distribution, Gamma, GeneralizedPareto, NegativeBinomial, Normal, Uniform,
+    UnivariateDistribution, cdf, logpdf, mean, median, product_distribution,
+    quantile, std, truncated
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS, TYPEDEF,
     TYPEDFIELDS, TYPEDSIGNATURES
 import DistributionsInference: default_loglik, estimated_rows, extra_logprior,

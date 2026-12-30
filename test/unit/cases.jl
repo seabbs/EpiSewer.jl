@@ -150,3 +150,24 @@ end
     @test_throws "round them" build(fill(-1, 30))
     @test_throws "no count" build(fill(missing, 30))
 end
+
+@testitem "the case model works without a wastewater model" begin
+    using ComposableRecurrences: Convolution
+    using Distributions, EpiSewer
+
+    ill = [100.0, 120.0, 90.0, 150.0, 130.0]
+    report = Convolution([0.2, 0.5, 0.3])
+    expected = EpiSewer._expected_cases(ill, report, 0.4; lead = 2)
+    @test expected ≈ [
+        0.4 * (0.2 * ill[t] + 0.5 * ill[t - 1] + 0.3 * ill[t - 2])
+            for t in 3:5
+    ]
+    counts = [30, 0, 61]
+    # Variance `mean + 0.1 * mean^2`, in the terms of Distributions.
+    laws = @. NegativeBinomial(1 / 0.1, 1 / (1 + 0.1 * expected))
+    @test EpiSewer._cases_logpdf(expected, 0.1, counts) ≈
+        sum(logpdf.(laws, counts))
+    # With no overdispersion the counts are Poisson.
+    @test EpiSewer._cases_logpdf(expected, 1.0e-9, counts) ≈
+        sum(logpdf.(Poisson.(expected), counts)) rtol = 1.0e-5
+end

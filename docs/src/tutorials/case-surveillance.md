@@ -3,6 +3,8 @@
 Wastewater and reported cases follow the same infections, each with its own delays and errors.
 Fitted together, they give one estimate of transmission in place of two that have to be reconciled.
 
+The examples below also use CensoredDistributions, Distributions, DistributionsInference, Wren, StableRNGs, Enzyme, AlgebraOfGraphics, CairoMakie, DataFrames and Statistics.
+
 ## The data
 
 The example has the samples of Mondays and Thursdays, as on the [home page](../index.md), and reported cases on most days.
