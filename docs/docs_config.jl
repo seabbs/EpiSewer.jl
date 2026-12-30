@@ -18,7 +18,7 @@ const HEAVY_TUTORIALS = String[]
 
 # Where tutorial `.jl` sources and rendered `.md` pages live, relative to
 # `docs/src`.
-const TUTORIALS_SUBDIR = joinpath("getting-started", "tutorials")
+const TUTORIALS_SUBDIR = "tutorials"
 
 # Fast-build stubs (`--skip-notebooks`): `"file.md" => "# Heading"` pairs.
 # Preserve the tutorial's `@id` in the heading (e.g. `"# [Title](@id
@@ -119,7 +119,7 @@ const LINKCHECK_IGNORE = Regex[
 # home page the same link becomes an in-site cross-reference, which resolves
 # whether or not the site is published yet.
 const INDEX_REWRITES = Pair{String, String}[
-    "https://samabbott.co.uk/EpiSewer.jl/stable/components/model-components" =>
+    "https://samabbott.co.uk/EpiSewer.jl/stable/reference/model-options" =>
         "@ref model-components",
 ]
 
@@ -191,21 +191,18 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # optional FAQ below) in the generated nav — one placement for the whole
 # ecosystem rather than a per-repo choice (#354). These are the only tutorials
 # in the nav; the kit itself writes no tutorial page.
-const PACKAGE_TUTORIALS = Pair{String, String}[
-    "Adapting the model" => "getting-started/adapting-the-model.md",
-    "Case surveillance" => "getting-started/case-surveillance.md",
+const TUTORIALS = Pair{String, Any}[
+    "Changing the model" => "adapting-the-model.md",
 ]
 
-# Whole extra top-level nav groups the package owns (e.g. "Tools", "Guide",
-# a developer reference distinct from the Development skeleton below), as
-# `"Title" => content` pairs where `content` is anything a nav entry may
-# hold: a single page path, or a nested vector of `"Title" => content` pairs.
-# Spliced in after "Benchmarks" and before "Development", in list order.
-const PACKAGE_SECTIONS = Pair{String, Any}[
-    "Development" => [
-        "LLM-assisted development process" => "components/llm-process.md",
-        "Model components" => "components/model-components.md",
-    ],
+# Reference pages after the generated API pages, under `docs/src/reference/`.
+const REFERENCE = Pair{String, Any}[
+    "Model options" => "model-options.md",
+]
+
+# Explanation: concept pages, under `docs/src/explanation/`.
+const EXPLANATION = Pair{String, Any}[
+    "How the first version was written" => "llm-process.md",
 ]
 
 # The one package-specific leaf in the managed "Development" group's fixed
@@ -220,5 +217,4 @@ const PACKAGE_SECTIONS = Pair{String, Any}[
 const DEVELOPMENT_EXTEND_PAGE = nothing
 
 # An optional Getting-started FAQ page, listed right after Overview, e.g.
-# `"getting-started/faq.md"`. Leave `nothing` to omit it.
-const GETTING_STARTED_FAQ = nothing
+# `"tutorials/faq.md"`. Leave `nothing` to omit it.

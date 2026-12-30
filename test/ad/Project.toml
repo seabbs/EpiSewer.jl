@@ -1,34 +1,63 @@
-# PACKAGE-OWNED — scaffold writes this once and never overwrites it.
-# The isolated AD environment (Enzyme, Mooncake, etc. are not main-test deps).
-# Add/trim AD backends to match the package's `ADFixtures` registry and the
-# backends its `test/ad/scenarios.jl` exercises.
 [deps]
 ADFixtures = "87deffd3-0d35-4a6b-a94a-2bf7fee064e7"
 ADTypes = "47edcb42-4c32-4615-8424-f2b9edc5f35b"
+ComposableRecurrences = "4e7e49c6-d082-4112-9a58-49588f39a74b"
+ComposableTimeSeries = "c9820dea-cbf3-45c8-b407-826debc66822"
+ComposedDistributions = "2f642b71-32a9-4f47-97c4-6deb7517f7a7"
+ConvolvedDistributions = "f5b942c9-bc5b-4664-8486-7f531bb06742"
 DifferentiationInterface = "a0c0ee7d-e4b9-4e03-894e-1c5f64a51d63"
 DifferentiationInterfaceTest = "a82114a7-5aa3-49a8-9643-716bb13727a3"
+DistributionsInference = "205dfa0f-445e-4692-a651-ee32c3bca9ae"
 Enzyme = "7da242da-08ed-463a-9acd-ee780be4f1d9"
+EpiAwareADTools = "908e2895-a690-4874-a954-ca006cb9734d"
 EpiAwarePackageTools = "7aaea248-0d11-4a0d-a7dc-86da30abb951"
+EpiSewer = "2df4a3a2-2113-4925-824e-30cf3f139497"
+FiniteDifferences = "26cc04aa-876d-5657-8c51-4c34ba976000"
 ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 Mooncake = "da2b9cff-9c12-43a0-ae48-6db2b0edb7d6"
+PolymeraseChainReaction = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
+ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
+ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 ReverseDiff = "37e2e3b7-166d-5795-8a7a-e32c996b4267"
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
 TestItemRunner = "f8b46487-2199-4994-9208-9a1283c18c0a"
 TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
-EpiSewer = "2df4a3a2-2113-4925-824e-30cf3f139497"
+Wastewater = "c5d72618-1cce-4186-83d7-d0cf685fa9c4"
 
 [sources]
 ADFixtures = {path = "../ADFixtures"}
+ComposableRecurrences = {rev = "d158705b7b117b7d3247bbfafa20c2e432191fd2", url = "https://github.com/EpiAware/ComposableRecurrences.jl"}
+ComposableTimeSeries = {rev = "490022ac60df8ff0f95d94fdcd9576b21a9bac74", url = "https://github.com/EpiAware/ComposableTimeSeries.jl"}
+ComposedDistributions = {rev = "e6a6689df1975288d403bbc7659fbad5bc8bd4de", url = "https://github.com/EpiAware/ComposedDistributions.jl"}
+ConvolvedDistributions = {rev = "aa9848f1762fe43d561114a2dcb8287c88cc162e", url = "https://github.com/EpiAware/ConvolvedDistributions.jl"}
+DistributionsInference = {rev = "2bb0d5111a80fc185f170ba4b77166b2172af80e", url = "https://github.com/EpiAware/DistributionsInference.jl"}
+EpiAwareADTools = {rev = "a86c2d625f596aa5c1ce34a2812d2cd71fc99a2b", url = "https://github.com/EpiAware/EpiAwareADTools.jl"}
+EpiAwarePackageTools = {rev = "c49ef384ebd639ffc031c53758339ede314b728b", url = "https://github.com/EpiAware/EpiAwarePackageTools.jl"}
 EpiSewer = {path = "../.."}
+PolymeraseChainReaction = {rev = "0a9faa314d474441f6af3c9a59fdfefac621d3ab", url = "https://github.com/EpiAware/PolymeraseChainReaction.jl"}
+ReparameterisedDistributions = {rev = "eb77e7e86d8180b161eb58ca2b9ccb51ea430aaf", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+ReproductionNumber = {rev = "0cb4f583a33294bff567b1ce0f2d3d3e313001a3", url = "https://github.com/EpiAware/ReproductionNumber.jl"}
+Wastewater = {rev = "6463b861fdd40ff9c9b57fd3026f93839bb03b74", url = "https://github.com/EpiAware/Wastewater.jl"}
 
 [compat]
 ADTypes = "1.23.0"
+ComposableRecurrences = "0.3"
+ComposableTimeSeries = "0.1"
+ComposedDistributions = "0.2"
+ConvolvedDistributions = "0.5"
 DifferentiationInterface = "0.7.20"
 DifferentiationInterfaceTest = "0.11.0"
+DistributionsInference = "0.2"
 Enzyme = "0.13.199"
-EpiAwarePackageTools = "0.3, 0.4"
+EpiAwareADTools = "0.2.5"
+EpiAwarePackageTools = "0.6"
+FiniteDifferences = "0.12"
 ForwardDiff = "1.4.5"
 Mooncake = "0.5.45"
+PolymeraseChainReaction = "0.1"
+ReparameterisedDistributions = "0.4"
+ReproductionNumber = "0.1"
 ReverseDiff = "1.17.0"
-TestItemRunner = "1.1.5"
+TestItemRunner = "1.3"
 TestItems = "1.1.0"
+Wastewater = "0.1"

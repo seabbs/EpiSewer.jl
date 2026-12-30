@@ -31,5 +31,8 @@ if @isdefined(JET_REPORT_FILTER)
     isempty(kept) || error("JET found $(length(kept)) report(s)")
     println("JET: no reports survived the configured filter")
 else
-    JET.test_package(EpiSewer; target_modules = (EpiSewer,))
+    JET.test_package(
+        EpiSewer;
+        target_modules = (EpiSewer,)
+    )
 end

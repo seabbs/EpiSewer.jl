@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 440" role="img" aria-label="EpiSewer.jl logo">
+  <title>EpiSewer.jl logo</title>
+  <desc>A sewer pipe seen end-on, with an epidemic curve as the surface of the water and samples scattered round it.</desc>
+  <polygon points="200,30 364.5,125 364.5,315 200,410 35.5,315 35.5,125" fill="none" stroke="#cbd5e1" stroke-width="3" stroke-linejoin="round" opacity="0.7"/>
+
+  <clipPath id="pipe"><circle cx="200" cy="190" r="88"/></clipPath>
+  <g clip-path="url(#pipe)">
+    <!-- Water, with an epidemic curve as its surface -->
+    <path d="M 112,234.4 C 115.7,234.1 119.3,233.7 123,232.7 C 126.7,231.8 130.3,230.4 134,227.9 C 137.7,225.5 141.3,222.1 145,217.2 C 148.7,212.4 152.3,206.1 156,198.7 C 159.7,191.3 163.3,182.9 167,174.9 C 170.7,166.9 174.3,159.4 178,154.3 C 181.7,149.2 185.3,146.5 189,147.1 C 192.7,147.6 196.3,151.4 200,157.3 C 203.7,163.2 207.3,171.2 211,179.3 C 214.7,187.4 218.3,195.5 222,202.3 C 225.7,209.0 229.3,214.4 233,218.0 C 236.7,221.6 240.3,223.4 244,224.0 C 247.7,224.7 251.3,224.3 255,224.2 C 258.7,224.0 262.3,224.1 266,224.9 C 269.7,225.7 273.3,227.1 277,228.6 C 280.7,230.1 284.3,231.5 288,232.5 V 278 H 112 Z" fill="#0ea5e9" opacity="0.3"/>
+    <path d="M 112,234.4 C 115.7,234.1 119.3,233.7 123,232.7 C 126.7,231.8 130.3,230.4 134,227.9 C 137.7,225.5 141.3,222.1 145,217.2 C 148.7,212.4 152.3,206.1 156,198.7 C 159.7,191.3 163.3,182.9 167,174.9 C 170.7,166.9 174.3,159.4 178,154.3 C 181.7,149.2 185.3,146.5 189,147.1 C 192.7,147.6 196.3,151.4 200,157.3 C 203.7,163.2 207.3,171.2 211,179.3 C 214.7,187.4 218.3,195.5 222,202.3 C 225.7,209.0 229.3,214.4 233,218.0 C 236.7,221.6 240.3,223.4 244,224.0 C 247.7,224.7 251.3,224.3 255,224.2 C 258.7,224.0 262.3,224.1 266,224.9 C 269.7,225.7 273.3,227.1 277,228.6 C 280.7,230.1 284.3,231.5 288,232.5" fill="none" stroke="#db2777" stroke-width="7"/>
+  </g>
+  <!-- Samples -->
+  <g fill="#8b5cf6" clip-path="url(#pipe)">
+    <circle cx="136" cy="199" r="6.5"/>
+    <circle cx="152" cy="165" r="6.5"/>
+    <circle cx="178" cy="132" r="6.5"/>
+    <circle cx="215" cy="143" r="6.5"/>
+    <circle cx="219" cy="169" r="6.5"/>
+    <circle cx="241" cy="194" r="6.5"/>
+    <circle cx="261" cy="205" r="6.5"/>
+  </g>
+  <!-- The pipe -->
+  <circle cx="200" cy="190" r="88" fill="none" stroke="#94a3b8" stroke-width="11"/>
+
+  <text x="200" y="335" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="600" fill="#cbd5e1" text-anchor="middle">EpiSewer</text>
+  <text x="200" y="360" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="400" fill="#a8b3c4" text-anchor="middle">.jl</text>
+</svg>

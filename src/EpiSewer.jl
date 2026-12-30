@@ -1,78 +1,75 @@
-"""
-    EpiSewer
+@doc raw"""
+Estimate how fast a pathogen spreads from its concentration in wastewater.
 
-Estimate pathogen transmission from wastewater concentration measurements.
-
-A Julia port of the [EpiSewer](https://github.com/adrian-lison/EpiSewer) R
-package, assembled from `ComposableTuringIDModels` components.
-[`model`](@ref EpiSewer.model) is the entry point: it returns an `IDModel`
-pairing a renewal infection process with the wastewater observation chain, ready
-for `as_turing_model`.
-
-The package adds the wastewater-specific components and takes everything else
-from the ecosystem.
+A Julia version of the [EpiSewer](https://github.com/adrian-lison/EpiSewer) R
+package by Adrian Lison and colleagues (Lison et al., 2026,
+[doi:10.1038/s41467-026-75380-3](https://doi.org/10.1038/s41467-026-75380-3)),
+built from EpiAware packages.
+[`sewer_model`](@ref) is where to start.
 
 # Examples
-```@example EpiSewer
+
+```julia
 using EpiSewer
-idm = EpiSewer.model(; EpiSewer.example_assumptions()...)
-nameof(typeof(idm))
+data = sewer_data(concentration, flow)
+assumptions = sewer_assumptions(;
+    generation_dist, shedding_dist, incubation_dist, load_per_case
+)
+model = sewer_model(data, assumptions)
 ```
 """
 module EpiSewer
 
-# This is a Julia port of the EpiSewer R package by Adrian Lison.
-# Original: https://github.com/adrian-lison/EpiSewer
-# Paper: https://doi.org/10.1038/s41467-026-75380-3
-
+using CSV: CSV
+using ComposableRecurrences: Convolution, Recurrence, delay_lags, delay_masses
+using ComposableTimeSeries: Changepoints, ETS, HSGP, RandomWalk, Spline,
+    WhiteNoise, chain, changepoint_timing, simulate
+using DataFrames: DataFrame
+using Dates: Date, Day, dayofweek
+using Distributions: Distributions, AbstractMvNormal, Beta, Dirichlet,
+    Distribution, Gamma, GeneralizedPareto, Normal,
+    Uniform, UnivariateDistribution, cdf, logpdf, mean, median,
+    product_distribution, quantile, std, truncated
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS, TYPEDEF,
     TYPEDFIELDS, TYPEDSIGNATURES
-using Turing: Turing
-using DynamicPPL: @model
-using Distributions: cdf, censored, ContinuousDistribution, Gamma,
-    GeneralizedExtremeValue, LogNormal, Normal, quantile, truncated
-using Dates: Date
-using ComposableTuringIDModels: ComposableTuringIDModels,
-    AbstractObservationErrorModel, AbstractObservationModel,
-    AbstractConstantRenewalStep, AbstractRenewalModifier, Ascertainment,
-    BinomialError,
-    CombineLatentModels, FixedIntercept, HalfNormal, HilbertSpaceGP, IID,
-    LatentDelay, Matern32Kernel,
-    NormalError, PriorLike, Renewal, RenewalStep, renewal_foi,
-    TransformLatentModel,
-    TransformObservationModel,
-    UncertainDelay, IDModel
-import ComposableTuringIDModels: as_turing_model, as_turing_submodel,
-    generate_observation_error_priors, observation_error,
-    modifier_init_state, apply_modifier, get_state, renewal_init_state,
-    renewal_init_window
-using EpiAwareADTools: EpiAwareADTools
-using ReparameterisedDistributions: reparameterise
-using CSV: CSV
-using DataFrames: DataFrames, DataFrame
+import DistributionsInference: default_loglik, estimated_rows, extra_logprior,
+    parameter_rows, reconstruct_rows
+using FillArrays: Fill
+using KernelFunctions: Matern32Kernel
+using LogExpFunctions: log1pexp, logistic, logit
+using PolymeraseChainReaction: PolymeraseChainReaction, detection, digital_pcr,
+    digital_pcr_cv, measured_concentration
+using ReproductionNumber: GrowthRate, InfectionNoise, RenewalSeries,
+    growth_rate
+using Wastewater: calibrated_load, outlier_load, total_load
 
 # Standard docstring templates (kit convention).
 include("docstrings.jl")
 
-# --- Data ---
-include("data.jl")
+export sewer_data, sewer_assumptions, sewer_model
+public Part, Choice, Given, SewerModel, example_data, expected_series
+public seeding_prior
+public R_estimate_gp, R_estimate_ets, R_estimate_rw, R_estimate_splines
+public R_estimate_smooth_derivative, R_estimate_piecewise
+public R_estimate_changepoint_splines
+public seeding_estimate_rw, seeding_estimate_constant, seeding_estimate_growth
+public infection_noise_estimate, infection_noise_none
+public load_per_case_calibrate, load_variation_estimate, load_variation_none
+public outliers_estimate, outliers_none
+public sample_effects_estimate_matrix, sample_effects_estimate_weekday
+public sample_effects_none
+public concentrations_observe, concentrations_observe_partitions
+public noise_estimate, noise_estimate_constant_var, noise_estimate_dPCR
+public noise_estimate_dPCR_params
+public LOD_none, LOD_assume, LOD_estimate_dPCR
 
-# --- Model components ---
+include("data.jl")
+include("rows.jl")
+include("part.jl")
 include("infections.jl")
 include("shedding.jl")
-include("measurements.jl")
 include("sampling.jl")
-include("sewage.jl")
-
-# --- Model front end ---
-include("models.jl")
-
-# Public API (not exported — call via EpiSewer.model(), etc.)
-public example_data, example_assumptions, model, observation_lead_in
-public gp_length_scale, crude_initial_infections, softplus_link
-public GammaError, LogNormalError, LOD, DigitalPCRError, MeasurementOutliers
-public FlowNormalize
-public InfectionNoise, InfectionNoiseDraws, LoadVariation
-public SeedingRandomWalk, SeedingRandomWalkDraws
+include("measurements.jl")
+include("model.jl")
 
 end

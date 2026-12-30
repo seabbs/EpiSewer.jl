@@ -15,22 +15,42 @@
 # the managed `ad.yaml` matrix over time, but `scenarios.jl` and `ADFixtures`
 # are package-owned seeds a sync cannot extend, so a package can end up with a
 # CI job for a backend it has no test items for. Left to report green, that job
-# also uploads an empty coverage flag behind a public badge (kit#415).
+# also uploads an empty coverage flag behind a public badge.
 
 using TestItemRunner
+import EpiAwarePackageTools
+
+# The AD environment is instantiated, so its manifest can be read: fail for an
+# org package that only dependencies pin by git.
+EpiAwarePackageTools.test_source_pins(
+    joinpath(@__DIR__, "..", ".."); envs = ("test/ad",)
+)
+
+# With `AD_SHARD=k/n` set (the reusable `ad.yml` sets it when a backend has
+# `ad_shards`), this job runs only the kth of n parts of the matched items:
+# they are sorted by file then name and dealt in turn. An item that splits its
+# own work by `AD_SHARD` (it calls `test_working_backend` or `run_selected`,
+# say) runs on every shard instead and takes its share there. Unset, every
+# matched item runs. See `EpiAwarePackageTools.ad_shard_filter`.
+selected = Symbol.(ARGS)
+# The extension load check belongs to no backend, so it runs in the job of the
+# first one. A backend's own items alone decide whether its tag matched.
+first_backend = :forwarddiff
+tagged(ti) = any(in(ti.tags), selected)
+extension_check(ti) = :ad_extensions in ti.tags && first_backend in selected
+wanted(ti) = isempty(selected) || tagged(ti) || extension_check(ti)
+in_shard = EpiAwarePackageTools.ad_shard_filter(@__DIR__, wanted)
 
 if isempty(ARGS)
-    TestItemRunner.run_tests(@__DIR__)
+    TestItemRunner.run_tests(@__DIR__; filter = in_shard)
 else
-    selected = Symbol.(ARGS)
     # `filter` is called once per discovered item, so it doubles as the
     # matched-anything check without reaching into TestItemRunner internals.
     matched = Ref(false)
     TestItemRunner.run_tests(
         @__DIR__; filter = function (ti)
-            hit = any(in(ti.tags), selected)
-            hit && (matched[] = true)
-            return hit
+            tagged(ti) && (matched[] = true)
+            return wanted(ti) && in_shard(ti)
         end
     )
     matched[] || error(
@@ -38,6 +58,6 @@ else
             join(ARGS, ", ") * ". Add a test item for the backend in " *
             "test/ad/scenarios.jl and the matching entry to " *
             "ADFixtures.backends(), or drop the backend from the ad.yaml " *
-            "matrix. An empty run must not report green (kit#415)."
+            "matrix. An empty run must not report green."
     )
 end
