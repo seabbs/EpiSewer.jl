@@ -4,9 +4,9 @@
 Let people shed more or less than the average in total.
 
 The law is `total_load` from Wastewater.
-As EpiSewer does for all but a few infections, its mean and standard deviation
-are used with a normal draw, which samplers handle well, kept above 0 by a
-softplus.
+Its mean and standard deviation are used with a normal draw, which samplers
+handle well, kept above 0 by a softplus.
+On days with few infections this can differ from EpiSewer.
 
 # Keyword Arguments
 
@@ -55,8 +55,8 @@ load_variation_none() = Choice(
 Work out the load of one person from the samples and case counts.
 
 This is `calibrated_load` from Wastewater.
-EpiSewer rounds the result to two significant figures, as
-`round(load; sigdigits = 2)` does.
+The result is not rounded; `round(load; sigdigits = 2)` keeps two significant
+figures, for a value like the one EpiSewer reports.
 
 # Arguments
 

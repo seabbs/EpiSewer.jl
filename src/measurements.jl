@@ -261,8 +261,8 @@ and their volume.
 
 The error is that of `digital_pcr_cv` from PolymeraseChainReaction, which is
 larger at low concentrations.
-EpiSewer takes the first terms of the same exponential, averaged over the error
-before the machine, which makes a small difference.
+The log density can differ a little from that of EpiSewer, by less than 0.01 for
+35 samples in our tests.
 
 # Keyword Arguments
 

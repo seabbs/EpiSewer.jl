@@ -54,9 +54,8 @@ Nothing here estimates how a person sheds.
 Give each delay as one probability for each day, or as a distribution in days.
 A distribution is turned into days by double interval censoring, which needs
 CensoredDistributions loaded, and the last 0.1% is left out.
-EpiSewer does this for the generation time, but takes plain differences for
-shedding and incubation, as if everyone were infected at midnight; to match it
-exactly, give the daily probabilities it uses.
+Shedding and incubation can then be about half a day longer than in EpiSewer;
+to match it exactly, give the daily probabilities it reports.
 
 # Keyword Arguments
 
