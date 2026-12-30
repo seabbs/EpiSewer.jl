@@ -63,4 +63,4 @@ Results can differ from those of EpiSewer in these places:
 - Outliers are measured against the median flow of the data, whatever the flow on the days to forecast.
 - A forecast goes on from the estimated infections, and gives the concentration in the sewer without the error of measuring it.
 - `R_estimate_approx` is not here; use `R_estimate_gp`.
-- Sampling with Pathfinder is not here yet.
+- Pathfinder is not an option of this package, but [Wren can run it](@ref pathfinder).
