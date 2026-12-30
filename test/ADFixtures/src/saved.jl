@@ -93,6 +93,13 @@ end
 # The model of one file, with its problem and points: the values in the order of
 # the rows, and what our density should be.
 function saved(name)
+    (; data, points, given, assumptions) = _inputs(name)
+    model = sewer_model(given, assumptions; CHOICES[name](data)...)
+    problem = to_logdensity(model, given.samples)
+    return (; model, problem, points = [_point(model, p) for p in points])
+end
+
+function _inputs(name; keywords...)
     file = joinpath(@__DIR__, "..", "..", "stan", "$name.json")
     (data, points) = getindex.((JSON.parsefile(file),), ("data", "points"))
     days, flow = Int[d for d in data["days"]], _numbers(data["flow"])
@@ -106,7 +113,9 @@ function saved(name)
     end
     counted = haskey(data, "total") ? passmissing_int(concentration) :
         concentration
-    given = sewer_data(replicates == 1 ? vec(counted) : counted, flow)
+    given = sewer_data(
+        replicates == 1 ? vec(counted) : counted, flow; keywords...
+    )
     assumptions = sewer_assumptions(;
         generation_dist = _numbers(data["generation_dist"]),
         shedding_dist = _numbers(data["shedding_dist"]),
@@ -114,9 +123,7 @@ function saved(name)
         residence_dist = _numbers(data["residence_dist"]),
         load_per_case = Float64(data["load_per_case"])
     )
-    model = sewer_model(given, assumptions; CHOICES[name](data)...)
-    problem = to_logdensity(model, given.samples)
-    return (; model, problem, points = [_point(model, p) for p in points])
+    return (; data, points, given, assumptions)
 end
 passmissing_int(xs) = [ismissing(x) ? missing : Int(x) for x in xs]
 
@@ -141,4 +148,28 @@ function _point(model, point)
         offset += length(days) * log(s)
     end
     return (; x, density = point["log_density"] + offset)
+end
+
+# The default model with reported cases too, which EpiSewer does not have, so
+# there is no density to compare with. The delay is the same on every date, or
+# has fewer reports at weekends.
+function saved_cases(; by_date)
+    delay = [0.1, 0.3, 0.3, 0.2, 0.1]
+    days = length(_inputs(:default).given.flow)
+    cases = [t % 9 == 0 ? missing : 150 + 7 * (t % 5) for t in 1:days]
+    share = [t % 7 in (0, 1) ? 0.6 : 1.0 for t in 1:(days + 4)]
+    (; points, given, assumptions) = _inputs(:default; cases)
+    model = sewer_model(
+        given, assumptions; cases = EpiSewer.cases_observe(
+            by_date ? delay .* share' : delay;
+            ascertainment = LogNormal(-1, 0.2)
+        )
+    )
+    alone = saved(:default)
+    # The infections come last.
+    n = length(alone.points[1].x) - length(model.values.infections)
+    xs = map(alone.points, (0.3, 0.4, 0.5, 0.6)) do (; x), ascertainment
+        [x[1:n]; ascertainment; 0.1; x[(n + 1):end]]
+    end
+    return (; model, problem = to_logdensity(model, given), xs)
 end

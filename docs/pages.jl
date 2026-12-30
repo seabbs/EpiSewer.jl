@@ -32,6 +32,7 @@ pages = [
     "Tutorials" => [
         "Overview" => "tutorials/index.md",
         "Changing the model" => "tutorials/adapting-the-model.md",
+        "Fit reported cases too" => "tutorials/case-surveillance.md",
     ],
     "Explanation" => [
         "How the first version was written" => "explanation/llm-process.md",

@@ -35,6 +35,8 @@ The log density of each option marked with a tick is tested against EpiSewer's o
 | `LOD` | `LOD_none`, the default | | ✓ |
 | | `LOD_assume` | `detection` in PolymeraseChainReaction | ✓ |
 | | `LOD_estimate_dPCR` | `detection` in PolymeraseChainReaction | ✓ |
+| `cases` | `cases_none`, the default | | |
+| | `cases_observe` | `Convolution` in ComposableRecurrences | by hand, as EpiSewer has no such option |
 
 The delays, the flow and the load of one person are not options here.
 They go to `sewer_assumptions` and `sewer_data`, and `load_per_case_calibrate` works out the load from case counts.

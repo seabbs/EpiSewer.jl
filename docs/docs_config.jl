@@ -193,6 +193,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 # in the nav; the kit itself writes no tutorial page.
 const TUTORIALS = Pair{String, Any}[
     "Changing the model" => "adapting-the-model.md",
+    "Fit reported cases too" => "case-surveillance.md",
 ]
 
 # Reference pages after the generated API pages, under `docs/src/reference/`.

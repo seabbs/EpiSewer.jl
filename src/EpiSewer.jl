@@ -21,15 +21,16 @@ model = sewer_model(data, assumptions)
 module EpiSewer
 
 using CSV: CSV
-using ComposableRecurrences: Convolution, Recurrence, delay_lags, delay_masses
+using ComposableRecurrences: Convolution, Primary, Recurrence, TimeVarying,
+    delay_lags, delay_masses
 using ComposableTimeSeries: Changepoints, ETS, HSGP, RandomWalk, Spline,
     WhiteNoise, chain, changepoint_timing, simulate
 using DataFrames: DataFrame
 using Dates: Date, Day, dayofweek
 using Distributions: Distributions, AbstractMvNormal, Beta, Dirichlet,
-    Distribution, Gamma, GeneralizedPareto, Normal,
-    Uniform, UnivariateDistribution, cdf, logpdf, mean, median,
-    product_distribution, quantile, std, truncated
+    Distribution, Gamma, GeneralizedPareto, NegativeBinomial, Normal, Uniform,
+    UnivariateDistribution, cdf, logpdf, mean, median, product_distribution,
+    quantile, std, truncated
 using DocStringExtensions: @template, DOCSTRING, EXPORTS, IMPORTS, TYPEDEF,
     TYPEDFIELDS, TYPEDSIGNATURES
 import DistributionsInference: default_loglik, estimated_rows, extra_logprior,
@@ -39,6 +40,7 @@ using KernelFunctions: Matern32Kernel
 using LogExpFunctions: log1pexp, logistic, logit
 using PolymeraseChainReaction: PolymeraseChainReaction, detection, digital_pcr,
     digital_pcr_cv, measured_concentration
+using ReparameterisedDistributions: reparameterise
 using ReproductionNumber: GrowthRate, InfectionNoise, RenewalSeries,
     growth_rate
 using Wastewater: calibrated_load, outlier_load, total_load
@@ -62,6 +64,7 @@ public concentrations_observe, concentrations_observe_partitions
 public noise_estimate, noise_estimate_constant_var, noise_estimate_dPCR
 public noise_estimate_dPCR_params
 public LOD_none, LOD_assume, LOD_estimate_dPCR
+public cases_observe, cases_none
 
 include("data.jl")
 include("rows.jl")
@@ -70,6 +73,7 @@ include("infections.jl")
 include("shedding.jl")
 include("sampling.jl")
 include("measurements.jl")
+include("cases.jl")
 include("model.jl")
 
 end
