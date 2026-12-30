@@ -61,10 +61,7 @@ They go to `sewer_assumptions` and `sewer_data`, and `load_per_case_calibrate` w
   EpiSewer takes the first terms of its series, averaged over the error before the machine.
   The log densities of 35 samples differ by less than 0.01, and agree when the formula is the same.
 - With `noise_estimate_dPCR_params`, the chance of detecting nothing is averaged over a gamma error before the machine, and that of EpiSewer over a log-normal one by default.
-- Outliers are measured against the median flow of the data.
-  EpiSewer counts the flow of the days to forecast too, so its fit changes a little with them.
-- A forecast goes on from the estimated infections.
-  EpiSewer draws those of the last generation time again first.
-- A forecast gives the concentration in the sewer, and not the error of measuring it.
+- Outliers are measured against the median flow of the data, whatever the flow on the days to forecast.
+- A forecast goes on from the estimated infections, and gives the concentration in the sewer without the error of measuring it.
 - `R_estimate_approx` is not here, as EpiSewer has withdrawn it in favour of `R_estimate_gp`.
 - Sampling with Pathfinder is not here yet.

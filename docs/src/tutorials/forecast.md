@@ -119,6 +119,9 @@ draw(
 )
 ```
 
+One forecast of a few samples shows how to read the figure, and not whether the bands are right in general.
+For that, forecast from many dates and count how often the samples fall inside.
+
 ## Damping
 
 A trend in the reproduction number rarely goes on for long.
