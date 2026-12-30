@@ -54,6 +54,7 @@ Estimate effects of the day a sample was taken on its concentration.
 
 - `design_matrix`: a row for each day of the series and a column for each
   effect, which is on the log of the concentration.
+  A model with a `horizon` needs a row for each of its days too.
 
 # Keyword Arguments
 
@@ -72,14 +73,19 @@ julia> effects.name
 """
 function sample_effects_estimate_matrix(design_matrix; effect = Normal(0, 1))
     return Choice(:sample_effects_estimate_matrix; effect) do series
-        size(design_matrix, 1) == series.days || throw(
+        (; days, horizon) = series
+        size(design_matrix, 1) == days + horizon || throw(
             DimensionMismatch(
                 "the design matrix needs a row for each of the " *
-                    "$(series.days) days, got $(size(design_matrix, 1))"
+                    "$(days + horizon) days, those of the horizon included, " *
+                    "got $(size(design_matrix, 1))"
             )
         )
+        fitted = design_matrix[1:days, :]
+        later = design_matrix[(days + 1):end, :]
+        ahead(θ, days) = exp.(later[1:days, :] * θ.effect)
         priors = (; effect = _each(effect, size(design_matrix, 2)))
-        return Part(θ -> exp.(design_matrix * θ.effect), priors)
+        return Part(θ -> exp.(fitted * θ.effect), priors; ahead)
     end
 end
 
@@ -107,7 +113,7 @@ julia> EpiSewer.sample_effects_estimate_weekday(Date(2022, 1, 1)).name
 """
 function sample_effects_estimate_weekday(first_day; effect = Normal(0, 1))
     return Choice(:sample_effects_estimate_weekday; first_day, effect) do series
-        dates = first_day .+ Day.(0:(series.days - 1))
+        dates = first_day .+ Day.(0:(series.days + series.horizon - 1))
         design_matrix = Float64.(dayofweek.(dates) .== (1:6)')
         return sample_effects_estimate_matrix(design_matrix; effect)(series)
     end
@@ -127,5 +133,6 @@ julia> EpiSewer.sample_effects_none()
 sample_effects_none()
 ```
 """
-sample_effects_none() =
-    Choice(series -> Part(Returns(true), (;)), :sample_effects_none)
+sample_effects_none() = Choice(:sample_effects_none) do series
+    return Part(Returns(true), (;); ahead = Returns(true))
+end

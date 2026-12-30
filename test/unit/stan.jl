@@ -35,3 +35,24 @@
         end
     end
 end
+
+@testitem "forecasts are those of EpiSewer's Stan model" begin
+    include(joinpath(@__DIR__, "..", "ADFixtures", "src", "saved.jl"))
+    using Random: Xoshiro
+
+    names = (:ahead_default, :ahead_splines, :ahead_changepoint_splines)
+    @testset "$name" for name in names
+        (; model, points, later, raw) = saved(name)
+        damping = raw.data["damping"]
+        @test length(later) == 14
+        for (point, theirs) in zip(points, raw.points)
+            values = reconstruct_rows(model, point.x)
+            ours = EpiSewer.forecast(Xoshiro(1), model, values, later; damping)
+            @test ours.R ≈ _numbers(theirs["R"]) rtol = 1.0e-7
+            # Nothing random is in the others.
+            name === :ahead_default && continue
+            @test ours.concentration ≈ _numbers(theirs["concentration"]) rtol =
+                1.0e-7
+        end
+    end
+end

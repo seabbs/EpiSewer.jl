@@ -22,7 +22,9 @@ ForwardDiff = "f6369f11-7733-5829-9624-2563aa707210"
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
 Pkg = "44cfe95a-1eb2-52ea-b672-e2afdf69b78f"
 PolymeraseChainReaction = "5c415900-1cd2-4d0c-9de3-e5efcaa5cef8"
+Random = "9a3f8284-a2c9-5f02-9a11-845980a1fd5c"
 ReparameterisedDistributions = "7cd6e41d-e337-45a7-b8fc-acb99a44bf42"
+ReproductionNumber = "97945c65-b3c0-46ba-a2f9-046b627fc8a2"
 StableRNGs = "860ef19b-820b-49d6-a774-d7a799459cd3"
 StaticArrays = "90137ffa-7385-5640-81b9-e52037218182"
 Statistics = "10745b16-79ce-11e8-11f9-7d13ad32a3b2"
@@ -42,6 +44,7 @@ EpiAwarePackageTools = {rev = "c49ef384ebd639ffc031c53758339ede314b728b", url = 
 EpiSewer = {path = ".."}
 PolymeraseChainReaction = {rev = "0a9faa314d474441f6af3c9a59fdfefac621d3ab", url = "https://github.com/EpiAware/PolymeraseChainReaction.jl"}
 ReparameterisedDistributions = {rev = "eb77e7e86d8180b161eb58ca2b9ccb51ea430aaf", url = "https://github.com/EpiAware/ReparameterisedDistributions.jl"}
+ReproductionNumber = {rev = "0cb4f583a33294bff567b1ce0f2d3d3e313001a3", url = "https://github.com/EpiAware/ReproductionNumber.jl"}
 Wastewater = {rev = "6463b861fdd40ff9c9b57fd3026f93839bb03b74", url = "https://github.com/EpiAware/Wastewater.jl"}
 
 [compat]
@@ -67,7 +70,9 @@ ForwardDiff = "0.10, 1"
 JSON = "0.21, 1"
 Pkg = "1"
 PolymeraseChainReaction = "0.1"
+Random = "1"
 ReparameterisedDistributions = "0.4"
+ReproductionNumber = "0.1"
 StableRNGs = "1"
 StaticArrays = "1"
 Statistics = "1"
