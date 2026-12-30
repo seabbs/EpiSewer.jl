@@ -8,6 +8,7 @@ using Distributions: Dirichlet, LogNormal, Normal, product_distribution
 using EpiSewer: EpiSewer, sewer_assumptions, sewer_data, sewer_model
 using JSON: JSON
 using StaticArrays: SVector
+using Statistics: median
 
 # As in options.R: the plain options, and what each file changes.
 const PLAIN = (;
@@ -79,6 +80,19 @@ const CHOICES = (;
         PLAIN..., noise = EpiSewer.noise_estimate_dPCR_params(),
         LOD = EpiSewer.LOD_estimate_dPCR(),
     ),
+    # With days to forecast, which change the basis of the first two.
+    ahead_default = data -> (;),
+    ahead_splines = data -> (;
+        PLAIN..., R = EpiSewer.R_estimate_splines(),
+        sample_effects = EpiSewer.sample_effects_estimate_weekday(
+            Date(2025, 1, 1)
+        ),
+    ),
+    ahead_changepoint_splines = data -> (;
+        PLAIN..., R = EpiSewer.R_estimate_changepoint_splines(;
+            delay = _delay(data)
+        ),
+    ),
 )
 _numbers(x) = Float64[v for v in x]
 function _delay(data)
@@ -94,9 +108,25 @@ end
 # the rows, and what our density should be.
 function saved(name)
     (; data, points, given, assumptions) = _inputs(name)
-    model = sewer_model(given, assumptions; CHOICES[name](data)...)
+    later = _numbers(get(data, "flow_later", Float64[]))
+    model = sewer_model(
+        given, assumptions; CHOICES[name](data)..., horizon = length(later)
+    )
+    isempty(later) || (model = _with_median(model, given.flow, later))
     problem = to_logdensity(model, given.samples)
-    return (; model, problem, points = [_point(model, p) for p in points])
+    return (;
+        model, problem, points = [_point(model, p) for p in points],
+        later, raw = (; data, points),
+    )
+end
+
+# EpiSewer measures outliers against the median of all the flows, those of the
+# days to forecast included, and we against that of the data.
+function _with_median(model, flow, later)
+    (; scale, load_per_case) = model.data
+    extra = load_per_case / median([flow; later])
+    data = (; model.data..., scale = (; scale.load, extra))
+    return EpiSewer.SewerModel(model.parts, model.priors, model.values, data)
 end
 
 function _inputs(name; keywords...)

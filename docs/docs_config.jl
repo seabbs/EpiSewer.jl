@@ -194,6 +194,7 @@ const HISTORY_REGRESSION_THRESHOLD = 1.1
 const TUTORIALS = Pair{String, Any}[
     "Changing the model" => "adapting-the-model.md",
     "Fit reported cases too" => "case-surveillance.md",
+    "Forecast" => "forecast.md",
 ]
 
 # Reference pages after the generated API pages, under `docs/src/reference/`.

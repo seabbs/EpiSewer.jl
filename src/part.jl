@@ -9,6 +9,8 @@ A distribution marks a parameter to estimate and a number holds it fixed, and
 an entry can be a named tuple of these.
 A [`Given`](@ref EpiSewer.Given) marks a parameter whose prior depends on the
 others, which `extra` scores.
+`ahead` continues a step after the last day, for [`forecast`](@ref
+EpiSewer.forecast), and is `nothing` where a forecast does not need it.
 
 # Examples
 
@@ -23,15 +25,18 @@ julia> double((; a = 2.0), [1.0, 3.0])
  6.0
 ```
 """
-struct Part{B, P <: NamedTuple, E}
+struct Part{B, P <: NamedTuple, E, A}
     "What the step does, called with the values of its parameters."
     build::B
     "The prior or the fixed value of each parameter."
     priors::P
     "The log density of the parameters whose prior depends on the others."
     extra::E
+    "How the step goes on after the last day."
+    ahead::A
 end
-Part(build, priors::NamedTuple) = Part(build, priors, Returns(false))
+Part(build, priors::NamedTuple, extra = Returns(false); ahead = nothing) =
+    Part(build, priors, extra, ahead)
 
 (part::Part)(θ, args...) = part.build(θ, args...)
 
@@ -44,6 +49,7 @@ makes the [`Part`](@ref EpiSewer.Part) for a series.
 [`sewer_model`](@ref) calls it with a named tuple of the lengths and the data,
 so a user never gives them:
 
+- `horizon`: the days that can be forecast after those of the data.
 - `days`: the days of the data, and `load_days` and `R_days`, those with a load
   and with a reproduction number, which start earlier.
 - `seeding_days`: the days before the renewal equation starts.

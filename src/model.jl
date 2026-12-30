@@ -207,6 +207,8 @@ The defaults are those of EpiSewer.
 - `noise`: the error of the laboratory.
 - `LOD`: its limit of detection.
 - `cases`: how infections are reported as cases, to fit them too.
+- `horizon`: the most days that [`forecast`](@ref EpiSewer.forecast) can go
+  past the last one.
 
 # Examples
 
@@ -224,14 +226,17 @@ function sewer_model(
         load_variation = load_variation_estimate(),
         sample_effects = sample_effects_none(), outliers = outliers_estimate(),
         concentrations = concentrations_observe(), noise = noise_estimate(),
-        LOD = LOD_none(), cases = cases_none()
+        LOD = LOD_none(), cases = cases_none(), horizon = 0
     )
     isempty(data.samples) && throw(ArgumentError("there is no sample to fit"))
+    horizon isa Integer && horizon >= 0 || throw(
+        ArgumentError("horizon must be a whole number of days, 0 or more")
+    )
     choices = (;
         R, seeding, infection_noise, load_variation, sample_effects, outliers,
         concentrations, noise, LOD, cases,
     )
-    series = _series(data, assumptions, choices)
+    series = _series(data, assumptions, choices, horizon)
     parts = map(choice -> choice(series), choices)
     priors = map(part -> part.priors, parts)
     values = _start(priors)
@@ -256,12 +261,15 @@ function sewer_model(
     )
     return SewerModel(
         parts, priors, values,
-        (; delays, scale, data.days, series.earlier)
+        (;
+            delays, scale, data.days, series.earlier, horizon,
+            assumptions.load_per_case,
+        )
     )
 end
 
 # The lengths and the data that a choice needs; see `Choice`.
-function _series(data, assumptions, choices)
+function _series(data, assumptions, choices, horizon)
     (; generation_dist, shedding_dist, incubation_dist, residence_dist) =
         assumptions
     days, G = length(data.flow), length(generation_dist)
@@ -289,7 +297,8 @@ function _series(data, assumptions, choices)
         )
     )
     return (;
-        days, load_days = days + S + D, earlier, total_days, seeding_days,
+        days, horizon, load_days = days + S + D, earlier, total_days,
+        seeding_days,
         R_days = total_days - seeding_days, partial_days = late(delay) - 1,
         partial_generation = late(generation_dist),
         start = _start_prior(data, assumptions, choices, total), data,

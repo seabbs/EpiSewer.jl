@@ -40,6 +40,7 @@ using KernelFunctions: Matern32Kernel
 using LogExpFunctions: log1pexp, logistic, logit
 using PolymeraseChainReaction: PolymeraseChainReaction, detection, digital_pcr,
     digital_pcr_cv, measured_concentration
+using Random: AbstractRNG, default_rng
 using ReparameterisedDistributions: reparameterise
 using ReproductionNumber: GrowthRate, InfectionNoise, RenewalSeries,
     growth_rate
@@ -65,6 +66,7 @@ public noise_estimate, noise_estimate_constant_var, noise_estimate_dPCR
 public noise_estimate_dPCR_params
 public LOD_none, LOD_assume, LOD_estimate_dPCR
 public cases_observe, cases_none
+public forecast
 
 include("data.jl")
 include("rows.jl")
@@ -75,5 +77,6 @@ include("sampling.jl")
 include("measurements.jl")
 include("cases.jl")
 include("model.jl")
+include("forecast.jl")
 
 end

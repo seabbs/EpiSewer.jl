@@ -10,6 +10,13 @@ _normals(n) = _each(Normal(), n)
 _softplus(x, k) = log1pexp(k * x) / k
 _link(x) = _softplus(x, 4)
 
+# The part of a path up to the last day, and the days after it. An option whose
+# path goes on after the last day works out both at once.
+_until(path, n) = length(path) == n ? path : path[1:n]
+_after(path, n, days) = path[(n + 1):(n + days)]
+# The last value on every day ahead.
+_hold(rng, θ, R, days) = fill(last(R), days)
+
 @doc raw"""
     R_estimate_gp(; keywords...)
 
@@ -31,7 +38,8 @@ A number is fixed, and a distribution is a prior.
 - `boundary`: how far beyond the series the approximation reaches, as a
   multiple of half its length.
 - `basis_factor`: how many basis functions each process has.
-  With ``c`` the `boundary`, ``n`` the days and ``\ell`` a short length scale,
+  With ``c`` the `boundary`, ``n`` the days, those of the `horizon` included,
+  and ``\ell`` a short length scale,
   the 2.3% quantile of its prior, it is
   ``\lceil 3.42 \, c \, (n - 1) / (2 \ell) \rceil``.
   This is EpiSewer's rule, and 3.42 is the factor that Riutort-Mayol et al.
@@ -58,21 +66,25 @@ function R_estimate_gp(;
         magnitude, long_magnitude, boundary, basis_factor
     ) do series
         n = series.R_days
+        # The basis covers the days to forecast too, as in EpiSewer.
+        N = n + series.horizon
         function process(ℓ, σ)
             m = ceil(
-                Int, basis_factor * boundary * (n - 1) / 2 / max(1, _short(ℓ))
+                Int, basis_factor * boundary * (N - 1) / 2 / max(1, _short(ℓ))
             )
-            gp = HSGP(Matern32Kernel(); m, n, c = boundary)
+            gp = HSGP(Matern32Kernel(); m, n = N, c = boundary)
             return gp, (; ℓ, σ, β = _normals(m))
         end
         long, long_priors = process(long_length_scale, long_magnitude)
         short, short_priors = process(length_scale, magnitude)
         priors = (; intercept, long = long_priors, short = short_priors)
-        return Part(priors) do θ
+        function path(θ)
             slow = simulate(long, θ.long, nothing)
             fast = simulate(short, θ.short, nothing)
-            _link.(θ.intercept .+ slow .+ fast)
+            return _link.(θ.intercept .+ slow .+ fast)
         end
+        ahead(rng, θ, R, days) = _after(path(θ), n, days)
+        return Part(θ -> _until(path(θ), n), priors; ahead)
     end
 end
 _short(prior::Distribution) = quantile(prior, 0.0228)
@@ -85,14 +97,15 @@ _short(value) = value
 # too short for that.
 function _step_sds(series, changes)
     n, G = series.R_days, series.seeding_days
+    N = n + series.horizon
     recent = n - series.partial_days - series.partial_generation
     if iszero(changes) || recent - changes <= G
-        return ones(n, 1)
+        return ones(N, 1)
     end
     knots = reverse(recent:(-changes):ceil(Int, G + changes / 2))
     nodes = unique([1; G; knots; n])
     ramps = [
-        _ramp(day, nodes, k) for day in 1:n, k in 2:(length(nodes) - 1)
+        _ramp(day, nodes, k) for day in 1:N, k in 2:(length(nodes) - 1)
     ]
     return ramps
 end
@@ -102,6 +115,9 @@ function _ramp(day, nodes, k)
         return max(0.0, (day - nodes[k - 1]) / (nodes[k] - nodes[k - 1]))
     return max(0.0, (nodes[k + 1] - day) / (nodes[k + 1] - nodes[k]))
 end
+# New steps for the days after `n`, with the standard deviation there.
+_steps_ahead(rng, θ, ramps, n, days) =
+    _after(θ.sd .+ ramps * θ.sd_change, n, days) .* randn(rng, days)
 
 const _SUDDEN = _lomax(0.5, 1.0e-4)
 
@@ -149,16 +165,22 @@ function R_estimate_ets(;
             sd_change = _each(sd_change, size(ramps, 2)),
             z = _normals(series.R_days - 1),
         )
-        return Part(priors) do θ
-            steps = (θ.sd .+ ramps * θ.sd_change)[2:end] .* θ.z
+        n = series.R_days
+        function path(θ, steps)
             ets = (;
                 α = θ.smooth, β = θ.smooth * θ.trend_smooth, φ = θ.dampen,
                 σ = one(θ.sd),
             )
             history = reshape([θ.start, θ.trend], 2, 1)
             later = simulate(ETS(:A, :Ad, :N), ets, steps; history)
-            _link.([θ.start; later])
+            return _link.([θ.start; later])
         end
+        steps(θ) = (θ.sd .+ ramps * θ.sd_change)[2:n] .* θ.z
+        function ahead(rng, θ, R, days)
+            more = _steps_ahead(rng, θ, ramps, n, days)
+            return _after(path(θ, [steps(θ); more]), n, days)
+        end
+        return Part(θ -> path(θ, steps(θ)), priors; ahead)
     end
 end
 
@@ -199,13 +221,19 @@ function R_estimate_rw(;
             start, sd, sd_change = _each(sd_change, size(ramps, 2)),
             z = _normals(series.R_days - 1),
         )
-        return Part(priors) do θ
-            steps = (θ.sd .+ ramps * θ.sd_change)[2:end] .* θ.z
+        n = series.R_days
+        function path(θ, steps)
             walk = simulate(
                 RandomWalk(), (; σ = one(θ.sd)), steps; history = [θ.start]
             )
-            _link.([θ.start; walk])
+            return _link.([θ.start; walk])
         end
+        steps(θ) = (θ.sd .+ ramps * θ.sd_change)[2:n] .* θ.z
+        function ahead(rng, θ, R, days)
+            more = _steps_ahead(rng, θ, ramps, n, days)
+            return _after(path(θ, [steps(θ); more]), n, days)
+        end
+        return Part(θ -> path(θ, steps(θ)), priors; ahead)
     end
 end
 
@@ -226,7 +254,7 @@ end
 
 # EpiSewer's knots: `every` days apart until the recent days, then closer.
 function _knots(series, every; hold)
-    n, late = series.R_days, max(series.partial_days, 3)
+    n, h, late = series.R_days, series.horizon, max(series.partial_days, 3)
     spacing = fld(late, 3) .+ [0, late % 3 > 1, late % 3 > 0]
     recent = n .- cumsum(spacing)
     first_informed = last(recent) - series.partial_generation
@@ -235,9 +263,9 @@ function _knots(series, every; hold)
             "the series is too short for splines; add an earlier day"
         )
     )
-    ahead = hold ? [n, n + 1, n + 2, n + 3] : [n, n + 3]
+    ahead = hold ? [n, n + 1, n + 2, n + max(h, 3)] : collect(n:3:(n + h + 3))
     knots = [reverse(first_informed:(-every):1); reverse(recent); ahead]
-    return knots, (0, n + 4)
+    return knots, (0, last(ahead) + 1)
 end
 
 # The days that the step to each coefficient covers, as shares of a day.
@@ -289,10 +317,11 @@ function R_estimate_splines(;
         fast_distance
     ) do series
         n = series.R_days
+        N = n + series.horizon
         ramps = _step_sds(series, slow_distance)
         knots, ends = _knots(series, slow_distance; hold = true)
-        slow = CubicSpline(n, knots, ends)
-        slow_days = _coefficient_days(knots, ends, n)
+        slow = CubicSpline(N, knots, ends)
+        slow_days = _coefficient_days(knots, ends, N)
         # The last four coefficients keep the value of the one before them, and
         # a step on days with no variation is 0.
         moving = [
@@ -305,21 +334,23 @@ function R_estimate_splines(;
                 for i in 1:(size(slow_days, 1) + 2), j in eachindex(moving)
         ]
         knots, ends = _knots(series, fast_distance; hold = false)
-        fast = CubicSpline(n, knots, ends)
-        fast_days = vec(sum(_coefficient_days(knots, ends, n); dims = 2))
+        fast = CubicSpline(N, knots, ends)
+        fast_days = vec(sum(_coefficient_days(knots, ends, N); dims = 2))
         priors = (;
             start, slow_sd = _each(slow_sd, size(ramps, 2)), fast_sd,
             slow = _normals(size(slow_days, 1)),
             fast = _normals(length(fast_days)),
         )
         used, root_days = slow_days[moving, :], sqrt.(fast_days)
-        return Part(priors) do θ
+        function path(θ)
             sds = sqrt.(used * abs2.(ramps * θ.slow_sd))
             slow_path = slow(reach * (sds .* θ.slow[moving]))
             steps = θ.fast_sd .* root_days .* θ.fast
             fast_path = fast([0; 0; cumsum(steps)])
-            _link.(θ.start .+ slow_path .+ fast_path)
+            return _link.(θ.start .+ slow_path .+ fast_path)
         end
+        ahead(rng, θ, R, days) = _after(path(θ), n, days)
+        return Part(θ -> _until(path(θ), n), priors; ahead)
     end
 end
 
@@ -359,7 +390,7 @@ function R_estimate_smooth_derivative(;
         priors = (;
             start, trend_variance = _each(trend_variance, m), z = _normals(m),
         )
-        return Part(priors) do θ
+        return Part(priors; ahead = _hold) do θ
             steps = trend([0; 0; sqrt.(θ.trend_variance) .* θ.z; 0])
             _link.(θ.start .+ cumsum(steps))
         end
@@ -418,7 +449,7 @@ function R_estimate_piecewise(;
             start, change_sd = _each(change_sd, windows),
             z = _normals(windows), delay = _timing(delay, changes, strictness),
         )
-        return Part(priors) do θ
+        return Part(priors; ahead = _hold) do θ
             held = simulate(
                 block, (; σ = one(θ.start), θ.delay),
                 [θ.start; θ.change_sd .* θ.z]
@@ -482,7 +513,12 @@ function R_estimate_changepoint_splines(;
         # Two trends closer than 0.01 are as good as the same in EpiSewer, and
         # two values closer than 0.05 are in `Changepoints`.
         scale = 5
-        return Part(priors) do θ
+        # The last trend goes on, and stops where it would take R below 0.
+        function ahead(rng, θ, R, days)
+            trend = last(θ.trend_sd) * last(θ.z) / knot_distance
+            return max.(last(R) .+ trend .* (1:days), 0)
+        end
+        return Part(priors; ahead) do θ
             trends = θ.trend_sd .* θ.z
             held = simulate(
                 block, (; σ = one(θ.start), θ.delay),

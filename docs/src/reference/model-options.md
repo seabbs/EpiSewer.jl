@@ -38,6 +38,10 @@ The log density of each option marked with a tick is tested against EpiSewer's o
 | `cases` | `cases_none`, the default | | |
 | | `cases_observe` | `Convolution` in ComposableRecurrences | by hand, as EpiSewer has no such option |
 
+Forecasts take two settings in place of EpiSewer's options.
+`horizon` in `sewer_model` is `horizon_assume`, and `damping` in [`EpiSewer.forecast`](@ref) is `damping_assume`.
+The reproduction number and the concentration ahead are tested against EpiSewer's own Stan model where nothing random is in them.
+
 The delays, the flow and the load of one person are not options here.
 They go to `sewer_assumptions` and `sewer_data`, and `load_per_case_calibrate` works out the load from case counts.
 
@@ -56,4 +60,7 @@ Results can differ from those of EpiSewer in these places:
 - `noise_estimate_dPCR_params` takes the error of digital PCR from an exponential.
   The log densities of 35 samples differ by less than 0.01.
 - With `noise_estimate_dPCR_params`, the chance of detecting nothing is averaged over a gamma error before the machine, which can differ at low concentrations.
-- Forecasts, `R_estimate_approx`, and sampling with Pathfinder are not here yet.
+- Outliers are measured against the median flow of the data, whatever the flow on the days to forecast.
+- A forecast goes on from the estimated infections, and gives the concentration in the sewer without the error of measuring it.
+- `R_estimate_approx` is not here; use `R_estimate_gp`.
+- Sampling with Pathfinder is not here yet.

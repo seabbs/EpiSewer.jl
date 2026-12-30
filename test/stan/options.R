@@ -18,6 +18,8 @@ load <- sapply(
 ) * 1e11
 date <- as.Date("2025-01-01") + 0:(n - 1)
 flow <- 1.5e11 * exp(rnorm(n, 0, .15))
+later <- 14 # days to forecast, with a flow of their own
+flow_later <- 1.5e11 * (1 + .2 * sin(1:later))
 expected <- load / flow
 shape <- 1 / .3^2
 sample <- rgamma(n, shape, scale = expected / shape)
@@ -44,7 +46,8 @@ implied$concentration <- -log1p(-fixed / 18000) / 1e-5
 save <- function(name, measurements = once, residence = c(1), simple = TRUE,
                  R = R_estimate_rw(), seeding = seeding_estimate_constant(),
                  effects = sample_effects_none(), noise = noise_estimate(),
-                 concentrations = concentrations_observe(), LOD = LOD_none()) {
+                 concentrations = concentrations_observe(), LOD = LOD_none(),
+                 ahead = FALSE) {
   parts <- if (simple) {
     list(
       sampling = model_sampling(
@@ -64,10 +67,14 @@ save <- function(name, measurements = once, residence = c(1), simple = TRUE,
   } else {
     list(shedding = model_shedding(load_per_case = load_per_case_assume()))
   }
+  flows <- data.frame(date = date, flow = flow)
+  if (ahead) {
+    days <- max(date) + 1:later
+    flows <- rbind(flows, data.frame(date = days, flow = flow_later))
+    parts$forecast <- model_forecast(horizon_assume(later), damping_assume(.9))
+  }
   job <- do.call(EpiSewer, c(list(
-    data = sewer_data(
-      measurements = measurements, flows = data.frame(date = date, flow = flow)
-    ),
+    data = sewer_data(measurements = measurements, flows = flows),
     assumptions = sewer_assumptions(
       generation_dist = generation, shedding_dist = shedding,
       shedding_reference = "infection", incubation_dist = c(1),
@@ -107,5 +114,10 @@ save("partitions", counts, noise = noise_estimate_dPCR(
     total_partitions_col = "total"))
 save("dPCR_params", noise = noise_estimate_dPCR_params(),
   LOD = LOD_estimate_dPCR())
+save("ahead_default", simple = FALSE, ahead = TRUE)
+save("ahead_splines", residence = c(.7, .3), R = R_estimate_splines(),
+  effects = sample_effects_estimate_weekday(), ahead = TRUE)
+save("ahead_changepoint_splines", R = R_estimate_changepoint_splines(),
+  ahead = TRUE)
 jsonlite::write_json(list(positive = positive, total = partitions),
   "work/counts.json")

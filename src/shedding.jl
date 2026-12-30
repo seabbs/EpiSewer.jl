@@ -24,7 +24,9 @@ load_variation_estimate(cv = 0.5)
 function load_variation_estimate(; cv = 1.0)
     return Choice(:load_variation_estimate; cv) do series
         priors = (; cv, z = _normals(series.load_days))
-        return Part(priors) do θ, infections
+        ahead(rng, θ, infections) =
+            rand.(rng, total_load.(infections, θ.cv; check_args = false))
+        return Part(priors; ahead) do θ, infections
             people = total_load.(infections, θ.cv; check_args = false)
             _softplus.(mean.(people) .+ θ.z .* std.(people), 10)
         end
@@ -45,9 +47,10 @@ julia> EpiSewer.load_variation_none()
 load_variation_none()
 ```
 """
-load_variation_none() = Choice(
-    series -> Part((θ, infections) -> infections, (;)), :load_variation_none
-)
+load_variation_none() = Choice(:load_variation_none) do series
+    ahead(rng, θ, infections) = infections
+    return Part((θ, infections) -> infections, (;); ahead)
+end
 
 @doc raw"""
     load_per_case_calibrate(data, cases; keywords...)
